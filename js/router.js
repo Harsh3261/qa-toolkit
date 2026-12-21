@@ -1,6 +1,6 @@
 // Lightweight hash router for QA Toolkit (#/ home, #/<moduleId>).
-import { getModule } from './registry.js?v=1.0.0';
-import { toast } from './ui.js?v=1.0.0';
+import { getModule } from './registry.js?v=1.1.0';
+import { toast } from './ui.js?v=1.1.0';
 
 let activeCleanup = null;
 let currentRoute = 'home';

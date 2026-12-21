@@ -1,7 +1,7 @@
 // QA Toolkit App Shell — Home dashboard, navigation, modular router, PWA registration.
-import { APP_VERSION, MODULES } from './registry.js?v=1.0.0';
-import { $, esc } from './ui.js?v=1.0.0';
-import { initRouter, navigate } from './router.js?v=1.0.0';
+import { APP_VERSION, MODULES } from './registry.js?v=1.1.0';
+import { $, esc } from './ui.js?v=1.1.0';
+import { initRouter, navigate } from './router.js?v=1.1.0';
 
 function renderNav(activeId) {
   const nav = $('#topNav');
@@ -30,7 +30,7 @@ function renderHome(root) {
       <section class="home-section">
         <div class="sec-h">
           <h2>Available Now</h2>
-          <span class="count-pill">${liveMods.length} module live</span>
+          <span class="count-pill">${liveMods.length} module${liveMods.length === 1 ? '' : 's'} live</span>
         </div>
         <div class="mod-grid live-grid">
           ${liveMods.map(m => `

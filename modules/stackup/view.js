@@ -8,8 +8,8 @@ import {
   computeStackup,
   makeExampleChain,
   makeBlankChain,
-} from './math.js?v=1.0.0';
-import { $, esc } from '../../js/ui.js?v=1.0.0';
+} from './math.js?v=1.1.0';
+import { $, esc } from '../../js/ui.js?v=1.1.0';
 
 const ACTIVE_KEY = 'qatoolkit.stackup.active.v1';
 const SAVED_KEY = 'qatoolkit.stackup.chains.v1';

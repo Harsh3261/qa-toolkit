@@ -1,14 +1,16 @@
-const CACHE = 'qatoolkit-v1.0.0';
+const CACHE = 'qatoolkit-v1.1.0';
 const ASSETS = [
   './',
   './index.html',
-  './css/app.css?v=1.0.0',
-  './js/registry.js?v=1.0.0',
-  './js/ui.js?v=1.0.0',
-  './js/router.js?v=1.0.0',
-  './js/app.js?v=1.0.0',
-  './modules/stackup/math.js?v=1.0.0',
-  './modules/stackup/view.js?v=1.0.0',
+  './css/app.css?v=1.1.0',
+  './js/registry.js?v=1.1.0',
+  './js/ui.js?v=1.1.0',
+  './js/router.js?v=1.1.0',
+  './js/app.js?v=1.1.0',
+  './modules/stackup/math.js?v=1.1.0',
+  './modules/stackup/view.js?v=1.1.0',
+  './modules/uncertainty/math.js?v=1.1.0',
+  './modules/uncertainty/view.js?v=1.1.0',
   './icon.svg',
   './manifest.webmanifest',
 ];
