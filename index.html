@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QA Toolkit — Engineering &amp; Quality Calculators</title>
+<meta name="description" content="Free, 100% client-side modular engineering & quality toolkit — Tolerance Stack-Up (Worst-Case & RSS) and upcoming metrology modules.">
+<meta name="theme-color" content="#0b1017">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css?v=1.0.0">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="top-left">
+      <a href="#/" class="brand" id="brandHome" aria-label="QA Toolkit Home">
+        <img src="icon.svg" alt="" class="logo" width="28" height="28">
+        <div class="brand-txt">
+          <span class="brand-name">QA Toolkit</span>
+          <span class="sub" id="brandSub">Precision Metrology Suite</span>
+        </div>
+      </a>
+      <nav class="nav-pills" id="topNav" aria-label="Primary navigation"></nav>
+    </div>
+    <div class="top-actions" id="topModuleActions"></div>
+  </header>
+
+  <main id="viewRoot" class="view-root"></main>
+
+  <footer class="app-footer">
+    <span>© 2026 Harsh Patel · All rights reserved · Runs 100% on your device</span>
+    <span class="ver" id="appVer">Version 1.0.0</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
