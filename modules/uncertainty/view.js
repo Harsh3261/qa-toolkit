@@ -7,8 +7,9 @@ import {
   computeUncertaintyBudget,
   makeExampleBudget,
   makeBlankBudget,
-} from './math.js?v=1.1.0';
-import { $, esc } from '../../js/ui.js?v=1.1.0';
+} from './math.js?v=2.0.0';
+import { $, esc } from '../../js/ui.js?v=2.0.0';
+import { onUnitChange } from '../../js/units.js?v=2.0.0';
 
 const ACTIVE_KEY = 'qatoolkit.uncertainty.active.v1';
 const SAVED_KEY = 'qatoolkit.uncertainty.budgets.v1';
@@ -110,13 +111,20 @@ export function mount(root, { actionsRoot, toast }) {
           </div>
           <div class="u-params-grid">
             <label class="field-box">
-              <span>Output Unit</span>
-              <input type="text" id="budgetUnit" maxlength="16" placeholder="µm, mm, in, °C…">
+              <span>Output Unit (or pick quick preset)</span>
+              <input type="text" id="budgetUnit" maxlength="16" placeholder="µm, mm, in, mil, µin…">
             </label>
             <label class="field-box">
               <span>Tolerance Half-Width (±T)</span>
               <input type="text" inputmode="decimal" id="budgetTol" placeholder="Optional (for TUR)">
             </label>
+          </div>
+          <div class="chain-actions" id="uUnitPresets">
+            <button type="button" class="btn sm" data-upreset="µm">µm</button>
+            <button type="button" class="btn sm" data-upreset="mm">mm</button>
+            <button type="button" class="btn sm" data-upreset="in">in</button>
+            <button type="button" class="btn sm" data-upreset="mil">mil (0.001")</button>
+            <button type="button" class="btn sm" data-upreset="µin">µin</button>
           </div>
           <label class="field-box">
             <span>Coverage Factor Method (k)</span>
@@ -661,6 +669,26 @@ export function mount(root, { actionsRoot, toast }) {
     }
   });
 
+  $('#uUnitPresets', root).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-upreset]');
+    if (!b) return;
+    budget.unit = b.dataset.upreset;
+    $('#budgetUnit', root).value = budget.unit;
+    renderResults();
+    toast(`Output unit set to ${budget.unit}`);
+  });
+  const offUnit = onUnitChange((u) => {
+    if (u === 'in' && (budget.unit === 'µm' || budget.unit === 'mm')) {
+      budget.unit = budget.unit === 'µm' ? 'µin' : 'in';
+      $('#budgetUnit', root).value = budget.unit;
+      renderResults();
+    } else if (u === 'mm' && (budget.unit === 'µin' || budget.unit === 'in' || budget.unit === 'mil')) {
+      budget.unit = budget.unit === 'µin' ? 'µm' : 'mm';
+      $('#budgetUnit', root).value = budget.unit;
+      renderResults();
+    }
+  });
+
   const onKeyDown = (e) => { if (e.key === 'Escape') closeSavedModal(); };
   document.addEventListener('keydown', onKeyDown);
 
@@ -672,5 +700,6 @@ export function mount(root, { actionsRoot, toast }) {
   return () => {
     actionsRoot.removeEventListener('click', onActionClick);
     document.removeEventListener('keydown', onKeyDown);
+    offUnit();
   };
 }

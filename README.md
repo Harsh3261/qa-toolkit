@@ -1,31 +1,33 @@
-# QA Toolkit
+# QA Toolkit (`v2.0.0`)
 
-Free, 100% client-side, phone-first modular engineering & quality calculator suite. Zero accounts, zero tracking, offline-ready PWA.
+Free, 100% client-side, phone-first engineering, metrology, and Minitab-class SPC calculator suite. Zero accounts, zero tracking, global `mm` ↔ `in` unit switching, offline-ready PWA.
 
-## Live Modules (`v1.1.0`)
+## Live Modules (9 Complete Tools)
 
-1. **Module 01 — Tolerance Stack-Up (`#/stackup`)** *(Wave 1)*
-   - 1D Worst-Case & RSS (3σ) tolerance stack-up analysis
-   - Symmetric and asymmetric (`+Tol / −Tol`) dimensions with exact `mm` ↔ `in` conversion (`25.4`)
-   - `+` / `−` direction per link, Nominal & Mean gap, WC % & RSS % contribution ranking, primary sensitivity driver
-   - Target Gap Pass/Fail evaluation with live SVG range gauge
-   - Hand-checkable live formulas, device Save/Load, RFC-4180 CSV export, Print/PDF summary, worked `EXAMPLE`
+### Metrology & Dimensional
+1. **01 — Tolerance Stack-Up (`#/stackup`)**: 1D Worst-Case & RSS (3σ), asymmetric tolerances, exact `mm` ↔ `in`, sensitivity ranking, Target Gap Pass/Fail + SVG gauge, CSV & Print/PDF.
+2. **02 — Uncertainty Budget (`#/uncertainty`)**: JCGM 100:2008 GUM / ISO 17025 Type A & B budget, Welch–Satterthwaite `ν_eff`, exact Student's `t` coverage factor `k`, TUR & ILAC-G8 guard-banding.
 
-2. **Module 02 — Measurement Uncertainty Budget (`#/uncertainty`)** *(Wave 2)*
-   - JCGM 100:2008 (GUM) & ISO/IEC 17025 Type A (raw readings or `s, n`) & Type B (Rectangular, Triangular, Normal `k=2`/`k=3`/`1σ`/custom `k`, U-Shaped/Arcsine, Digital Resolution `d/√12`)
-   - Sensitivity coefficients (`c_i`), combined standard uncertainty (`u_c`), variance contribution % breakdown, dominant contributor
-   - Welch–Satterthwaite effective degrees of freedom (`ν_eff` exact & `⌊ν_eff⌋`)
-   - High-precision Student's `t` coverage factor (`k` at 95.45% GUM Table G.2, 95.0%, 99.0%) or fixed `k=2` / `k=3`
-   - Test Uncertainty Ratio (TUR) & ILAC-G8 simple guard-band (`A = T − U`)
-   - Hand-checkable substituted formulas, device Save/Load, RFC-4180 CSV export, Print/PDF summary, worked `EXAMPLE`
+### Statistics & SPC
+3. **03 — SPC & Statistics Suite (`#/statistics`)**:
+   - **Descriptive & Normality**: Mean, SD, 95% CI, Quartiles, Skewness/Kurtosis, Anderson-Darling `A²` / `A²*` / D'Agostino–Stephens `p-value`, Histogram + Normal curve.
+   - **Process Capability**: `Cp`, `Cpk`, `Pp`, `Ppk`, `Cpm`, Within vs. Overall σ, Expected & Observed PPM.
+   - **Control Charts**: `X̄–R`, `I–MR`, `p-Chart` (variable `n`), `c-Chart` with exact AIAG constants & Western Electric Rules 1–2.
+   - **Hypothesis Tests**: 1-Sample `t`, 2-Sample Welch `t`, One-Way ANOVA, Chi-Square Independence (`r × c`).
+   - **Regression & DOE**: Simple Linear Regression (OLS + `R²` + F-test + scatter plot) and `2³` Full Factorial DOE (main effects, interactions, ANOVA F/p, Pareto).
+   - **Gage R&R**: Crossed ANOVA (AIAG MSA 4th Ed.), `%StudyVar`, `%Tolerance`, `ndc`, interaction pooling.
 
-## Planned Roadmap (Coming Soon)
-- **Wave 3 — Module 03: SPC & Statistics Suite** (Descriptive stats, Cp/Cpk/Pp/Ppk capability, Xbar-R/I-MR/p/c control charts, t-test/ANOVA/Chi-Square, regression, DOE basics, Gage R&R, normality)
-- **Wave 4 — Engineering Modules 04–08**: ISO 286 Fits, ASTM E140 Hardness Conversion, Bolt Torque / Preload, Seal Groove, Threads
-- **Wave 5 — Suite Polish**: Cross-module search, enhanced offline PWA, unified export & persistence
+### Engineering Standards (Two-Source Verified)
+4. **04 — ISO 286 Fits (`#/isofits`)**: ISO 286-1/2 hole & shaft limits (`0–500 mm` / `in`), zone diagram, clearance/transition/interference classification.
+5. **05 — Hardness Conversion (`#/hardness`)**: Verified ASTM E140 Table 1 (HRC 20–68) & Table 2 (HRB 60–100) for non-austenitic steels + approximate tensile MPa / ksi.
+6. **06 — Bolt Torque & Preload (`#/torque`)**: ISO 898-1 Metric & SAE J429 Inch stress area, size-break proof loads, clamp preload (kN / lbf), torque (N·m / ft·lb / in·lb).
+7. **07 — O-Ring Seal Groove (`#/sealgroove`)**: AS568 & metric squeeze %, corner-radius-adjusted gland fill %, ID stretch %, Parker ORD 5700 static/dynamic evaluation (`mm` & `in`).
+8. **08 — Threads & 3-Wire (`#/threads`)**: ISO 68-1 Metric & ASME B1.1 Unified 60° geometry, exact 3-wire MOW & inverse pitch diameter, lead-angle correction, tap drill (`mm` & `in`).
+
+### Tool Advisor & Reference Helpers
+9. **09 — Tool Advisor, GD&T & Converters (`#/tools`)**: Interactive QA tool selector, ASME Y14.5 GD&T True Position & MMC/LMC bonus calculator with SVG bullseye, Sample Size / ANSI Z1.4 Level II & exact Binomial OC calculator, and metrology unit converters.
 
 ## Verification
-Run the known-answer unit test suite (Node.js 22+, zero dependencies):
 ```bash
 node tests/unit/run-tests.mjs
 ```

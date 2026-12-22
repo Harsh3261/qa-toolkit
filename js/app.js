@@ -1,87 +1,147 @@
-// QA Toolkit App Shell — Home dashboard, navigation, modular router, PWA registration.
-import { APP_VERSION, MODULES } from './registry.js?v=1.1.0';
-import { $, esc } from './ui.js?v=1.1.0';
-import { initRouter, navigate } from './router.js?v=1.1.0';
+// QA Toolkit v2.0.0 App Shell — Collapsible Sidebar, Search, Global mm/in Switch, Categorized Home, PWA.
+import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.0.0';
+import { $, esc } from './ui.js?v=2.0.0';
+import { initRouter, navigate } from './router.js?v=2.0.0';
+import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.0.0';
 
-function renderNav(activeId) {
-  const nav = $('#topNav');
-  if (!nav) return;
-  const items = [
-    `<a href="#/" class="nav-pill ${activeId === 'home' ? 'active' : ''}" data-nav="home">Home</a>`,
-    ...MODULES.filter(m => m.status === 'live').map(m =>
-      `<a href="#/${m.id}" class="nav-pill ${activeId === m.id ? 'active' : ''}" data-nav="${m.id}">${esc(m.shortName)}</a>`
-    ),
-  ];
-  nav.innerHTML = items.join('');
+function closeDrawer() {
+  $('#sidebar')?.classList.remove('open');
+  $('#sbBackdrop')?.classList.remove('open');
+}
+function openDrawer() {
+  $('#sidebar')?.classList.add('open');
+  $('#sbBackdrop')?.classList.add('open');
 }
 
-function renderHome(root) {
-  const liveMods = MODULES.filter(m => m.status === 'live');
-  const soonMods = MODULES.filter(m => m.status !== 'live');
+function renderSidebar(activeId, filterText = '') {
+  const nav = $('#sbNav');
+  if (!nav) return;
+  const q = filterText.trim().toLowerCase();
 
-  root.innerHTML = `
-    <div class="home-shell">
-      <section class="home-hero">
-        <div class="hero-kicker">100% CLIENT-SIDE · ZERO ACCOUNTS · OFFLINE READY</div>
-        <h1>QA Toolkit</h1>
-        <p class="hero-sub">Precision engineering &amp; quality calculators built for the shop floor and design review. Pure math, no rounding drift, saved privately on your device.</p>
-      </section>
-
-      <section class="home-section">
-        <div class="sec-h">
-          <h2>Available Now</h2>
-          <span class="count-pill">${liveMods.length} module${liveMods.length === 1 ? '' : 's'} live</span>
+  const sections = [];
+  if (!q || 'home overview dashboard'.includes(q)) {
+    sections.push(`
+      <div>
+        <div class="sb-group-label">Overview</div>
+        <div class="sb-list">
+          <a href="#/" class="sb-item ${activeId === 'home' ? 'active' : ''}" data-nav="home">
+            <span>Home Dashboard</span>
+            <span class="sb-item-num">ALL</span>
+          </a>
         </div>
-        <div class="mod-grid live-grid">
-          ${liveMods.map(m => `
-            <a href="#/${m.id}" class="mod-card mod-live" data-module="${m.id}">
-              <div class="mod-top">
-                <span class="mod-ico" aria-hidden="true">${m.icon}</span>
-                <span class="mod-num mono">MODULE ${m.num}</span>
-                <span class="mod-badge live">LIVE · v1</span>
-              </div>
-              <h3>${esc(m.name)}</h3>
-              <p>${esc(m.tagline)}</p>
-              <span class="mod-cta">Open Calculator →</span>
+      </div>
+    `);
+  }
+
+  for (const cat of CATEGORIES) {
+    const mods = MODULES.filter(m => m.category === cat.id && (!q || `${m.name} ${m.shortName} ${m.tagline}`.toLowerCase().includes(q)));
+    if (!mods.length) continue;
+    sections.push(`
+      <div>
+        <div class="sb-group-label">${esc(cat.label)}</div>
+        <div class="sb-list">
+          ${mods.map(m => `
+            <a href="#/${m.id}" class="sb-item ${activeId === m.id ? 'active' : ''}" data-nav="${m.id}">
+              <span>${esc(m.shortName)}</span>
+              <span class="sb-item-num">${m.num}</span>
             </a>
           `).join('')}
         </div>
+      </div>
+    `);
+  }
+
+  nav.innerHTML = sections.join('') || '<p class="hint" style="padding:8px">No tools match that filter.</p>';
+}
+
+function renderHome(root) {
+  root.innerHTML = `
+    <div class="home-shell">
+      <section class="home-hero">
+        <div class="hero-copy">
+          <div class="hero-kicker">CLIENT-SIDE · ZERO ACCOUNTS · METRIC &amp; IMPERIAL · OFFLINE PWA</div>
+          <h1>QA Toolkit</h1>
+          <p class="hero-sub">Precision metrology, Minitab-class SPC &amp; statistics, and verified engineering standard calculators. Full float64 accuracy, hand-checkable formulas, saved privately on your device.</p>
+        </div>
+        <div class="hero-actions">
+          <a href="#/tools" class="btn primary">Tool Advisor &amp; GD&amp;T</a>
+          <a href="#/statistics" class="btn">SPC &amp; Statistics</a>
+          <a href="#/stackup" class="btn">Tolerance Stack-Up</a>
+        </div>
       </section>
 
-      <section class="home-section">
-        <div class="sec-h">
-          <h2>Planned Modules</h2>
-          <span class="hint">In roadmap · coming soon</span>
-        </div>
-        <div class="mod-grid soon-grid">
-          ${soonMods.map(m => `
-            <div class="mod-card mod-soon" data-module="${m.id}" aria-disabled="true">
-              <div class="mod-top">
-                <span class="mod-ico soon" aria-hidden="true">${m.icon}</span>
-                <span class="mod-num mono">MODULE ${m.num}</span>
-                <span class="mod-badge soon">COMING SOON</span>
-              </div>
-              <h3>${esc(m.name)}</h3>
-              <p>${esc(m.tagline)}</p>
+      ${CATEGORIES.map(cat => {
+        const mods = MODULES.filter(m => m.category === cat.id);
+        return `
+          <section class="home-section">
+            <div class="sec-h">
+              <h2>${esc(cat.label)}</h2>
+              <span class="count-pill">${mods.length} tool${mods.length === 1 ? '' : 's'}</span>
             </div>
-          `).join('')}
-        </div>
-      </section>
+            <div class="mod-grid">
+              ${mods.map(m => `
+                <a href="#/${m.id}" class="mod-card mod-live" data-module="${m.id}">
+                  <div class="mod-top">
+                    <span class="mod-num">MODULE ${m.num}</span>
+                    <span class="mod-tag">${esc(cat.label.split(' ')[0])}</span>
+                  </div>
+                  <h3>${esc(m.name)}</h3>
+                  <p>${esc(m.tagline)}</p>
+                  <span class="mod-cta">Open Tool →</span>
+                </a>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }).join('')}
     </div>
   `;
 }
 
+function syncGlobalUnitButtons(u) {
+  document.querySelectorAll('#globalUnitSeg .u-btn').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.gunit === u));
+  });
+}
+
 function boot() {
   $('#appVer').textContent = `Version ${APP_VERSION}`;
+  const sbVer = $('#sbVer');
+  if (sbVer) sbVer.textContent = `v${APP_VERSION}`;
+
+  let currentId = 'home';
+  const searchIn = $('#sbSearch');
+
   const router = initRouter({
     root: $('#viewRoot'),
     actionsRoot: $('#topModuleActions'),
     renderHome,
     onRouteChange: (id, mod) => {
-      renderNav(id);
-      $('#brandSub').textContent = mod ? mod.name : 'Precision Metrology Suite';
+      currentId = id;
+      closeDrawer();
+      renderSidebar(id, searchIn?.value || '');
+      $('#crumbTitle').textContent = mod ? mod.name : 'Home Dashboard';
+      const cat = mod ? CATEGORIES.find(c => c.id === mod.category) : null;
+      $('#crumbCat').textContent = cat ? `/ ${cat.label}` : '/ 9 Tools Ready';
     },
   });
+
+  // Sidebar mobile drawer controls
+  $('#btnMenu')?.addEventListener('click', openDrawer);
+  $('#btnCloseSb')?.addEventListener('click', closeDrawer);
+  $('#sbBackdrop')?.addEventListener('click', closeDrawer);
+
+  // Sidebar live search
+  searchIn?.addEventListener('input', (e) => renderSidebar(currentId, e.target.value));
+
+  // Global mm / in toggle
+  syncGlobalUnitButtons(getGlobalUnit());
+  $('#globalUnitSeg')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gunit]');
+    if (!b) return;
+    setGlobalUnit(b.dataset.gunit);
+  });
+  onUnitChange(syncGlobalUnitButtons);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => { });
@@ -91,6 +151,8 @@ function boot() {
     version: APP_VERSION,
     modules: MODULES.map(m => ({ id: m.id, name: m.name, status: m.status })),
     navigate,
+    getGlobalUnit,
+    setGlobalUnit,
     getCurrentRoute: router.getCurrentRoute,
   };
 }

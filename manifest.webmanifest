@@ -1,12 +1,11 @@
 {
-  "name": "QA Toolkit",
+  "name": "QA Toolkit — Metrology, SPC & Engineering Suite",
   "short_name": "QA Toolkit",
-  "description": "Free client-side modular engineering & quality toolkit — starting with 1D Tolerance Stack-Up Calculator.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b1017",
-  "theme_color": "#0b1017",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }

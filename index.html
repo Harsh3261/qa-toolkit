@@ -3,39 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>QA Toolkit — Engineering &amp; Quality Calculators</title>
-<meta name="description" content="Free, 100% client-side modular engineering & quality toolkit — Tolerance Stack-Up (Worst-Case & RSS) and upcoming metrology modules.">
-<meta name="theme-color" content="#0b1017">
+<title>QA Toolkit — Metrology, SPC &amp; Engineering Suite</title>
+<meta name="description" content="Free, 100% client-side engineering, metrology, and Minitab-class SPC calculator suite — Tolerance Stack-Up, GUM Uncertainty, Capability, Control Charts, ANOVA, Gage R&R, ISO 286, ASTM E140, Bolt Torque, O-Ring, Threads, and GD&T.">
+<meta name="theme-color" content="#0c0d10">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/app.css?v=1.1.0">
+<link rel="stylesheet" href="css/app.css?v=2.0.0">
 </head>
 <body>
 <div id="app">
-  <header class="topbar">
-    <div class="top-left">
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Tool Navigation">
+    <div class="sb-head">
       <a href="#/" class="brand" id="brandHome" aria-label="QA Toolkit Home">
-        <img src="icon.svg" alt="" class="logo" width="28" height="28">
+        <img src="icon.svg" alt="" class="logo" width="26" height="26">
         <div class="brand-txt">
           <span class="brand-name">QA Toolkit</span>
-          <span class="sub" id="brandSub">Precision Metrology Suite</span>
+          <span class="brand-ver" id="sbVer">v2.0.0</span>
         </div>
       </a>
-      <nav class="nav-pills" id="topNav" aria-label="Primary navigation"></nav>
+      <button type="button" class="sb-close" id="btnCloseSb" aria-label="Close navigation">✕</button>
     </div>
-    <div class="top-actions" id="topModuleActions"></div>
-  </header>
+    <div class="sb-search-wrap">
+      <input type="search" id="sbSearch" class="sb-search" placeholder="Filter tools…" aria-label="Filter tools">
+    </div>
+    <nav class="sb-nav" id="sbNav"></nav>
+  </aside>
 
-  <main id="viewRoot" class="view-root"></main>
+  <div class="main-col">
+    <header class="topbar">
+      <div class="top-left">
+        <button type="button" class="menu-btn" id="btnMenu" aria-label="Open navigation">☰</button>
+        <div class="crumb-wrap">
+          <span class="crumb-title" id="crumbTitle">Home Dashboard</span>
+          <span class="crumb-cat" id="crumbCat">/ 9 Tools Ready</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="unit-seg" id="globalUnitSeg" role="group" aria-label="Dimensional unit system">
+          <button type="button" class="u-btn" data-gunit="mm" aria-pressed="true">mm</button>
+          <button type="button" class="u-btn" data-gunit="in" aria-pressed="false">in</button>
+        </div>
+        <div class="top-actions" id="topModuleActions"></div>
+      </div>
+    </header>
 
-  <footer class="app-footer">
-    <span>© 2026 Harsh Patel · All rights reserved · Runs 100% on your device</span>
-    <span class="ver" id="appVer">Version 1.1.0</span>
-  </footer>
+    <main id="viewRoot" class="view-root"></main>
+
+    <footer class="app-footer">
+      <span>© 2026 Harsh Patel · All rights reserved · Runs 100% on your device</span>
+      <span class="ver" id="appVer">Version 2.0.0</span>
+    </footer>
+  </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="js/app.js?v=1.1.0"></script>
+<script type="module" src="js/app.js?v=2.0.0"></script>
 </body>
 </html>

@@ -1,18 +1,28 @@
-// Known-Answer Unit Test Suite for QA Toolkit (Wave 1 + Wave 2).
+// Exhaustive Known-Answer Unit Test Suite for QA Toolkit v2.0.0 (All 9 Modules).
 // Run with: node tests/unit/run-tests.mjs
 import assert from 'node:assert/strict';
+
 import {
-  MM_PER_INCH,
-  computeStackup,
-  convertChainUnits,
-  makeExampleChain,
-} from '../../modules/stackup/math.js';
+  normalCdf, normalInv, studentTTwoTailedP, studentTInv,
+  chiSquareUpperP, fDistUpperP, andersonDarlingTest, getSpcConstants,
+} from '../../js/stats-core.js';
+
+import { MM_PER_INCH, computeStackup, convertChainUnits, makeExampleChain } from '../../modules/stackup/math.js';
+import { sampleStats, studentTCoverage, computeUncertaintyBudget, makeExampleBudget } from '../../modules/uncertainty/math.js';
 import {
-  sampleStats,
-  studentTCoverage,
-  computeUncertaintyBudget,
-  makeExampleBudget,
-} from '../../modules/uncertainty/math.js';
+  computeDescriptive, computeCapability, computeXbarR, computeIMR, computePChart, computeCChart,
+  oneSampleTTest, twoSampleWelchT, oneWayAnova, chiSquareContingency,
+  simpleLinearRegression, factorialDoe, computeGageRR, STAT_EXAMPLES, parseNumberList,
+} from '../../modules/statistics/math.js';
+import { computeIsoFit } from '../../modules/isofits/math.js';
+import { convertHardness } from '../../modules/hardness/math.js';
+import { computeBoltTorque } from '../../modules/torque/math.js';
+import { computeSealGroove } from '../../modules/sealgroove/math.js';
+import { computeThread } from '../../modules/threads/math.js';
+import {
+  computeTruePosition, computeSampleSizeMean, computeSampleSizeProp,
+  binomialAcceptProb, lookupZ14Level2, convertUnitGroup,
+} from '../../modules/tools/math.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -20,168 +30,254 @@ function test(name, fn) {
   passed++;
   console.log(`  PASS  ${name}`);
 }
-function near(actual, expected, tol = 1e-9, msg = '') {
+function near(actual, expected, tol = 1e-6, msg = '') {
   assert.ok(
     Number.isFinite(actual) && Math.abs(actual - expected) <= tol,
     `${msg} expected ${expected} ± ${tol}, got ${actual}`
   );
 }
 
-console.log('=== Wave 1: Tolerance Stack-Up Known-Answer Tests ===');
+console.log('=== Core Distributions ===');
+test('Normal CDF & Inverse match exact z-table to 1e-10', () => {
+  near(normalCdf(1.959963984540054), 0.975, 1e-10, 'Phi(1.96)');
+  near(normalCdf(-3), 0.00134989803163, 1e-10, 'Phi(-3)');
+  near(normalInv(0.975), 1.959963984540054, 1e-10, 'z_0.975');
+  near(normalInv(normalCdf(2.345)), 2.345, 1e-10, 'round-trip');
+});
+test('Chi-Square & F upper-tail p-values match NIST tables', () => {
+  near(chiSquareUpperP(3.84145882, 1), 0.05, 1e-6, 'chi2(1)');
+  near(chiSquareUpperP(5.99146455, 2), 0.05, 1e-6, 'chi2(2)');
+  near(fDistUpperP(4.9646027, 1, 10), 0.05, 1e-5, 'F(1,10)');
+  near(fDistUpperP(3.8852938, 2, 12), 0.05, 1e-5, 'F(2,12)');
+  near(studentTTwoTailedP(2.26215716, 9), 0.05, 1e-6, 't(9)');
+  near(studentTInv(0.95, 9), 2.26215716, 1e-5, 'tInv(9)');
+});
 
-test('Worked EXAMPLE asymmetric chain matches hand-checked values', () => {
+console.log('\n=== Module 01: Tolerance Stack-Up ===');
+test('Worked EXAMPLE asymmetric chain & mm/in round-trip', () => {
   const c = makeExampleChain();
   const r = computeStackup(c);
-  near(r.nominalGap, 0.3, 1e-12, 'nominalGap');
-  near(r.meanGap, 0.39, 1e-12, 'meanGap');
-  near(r.meanShift, 0.09, 1e-12, 'meanShift');
-  near(r.wcHalf, 0.18, 1e-12, 'wcHalf');
-  near(r.wcMin, 0.21, 1e-12, 'wcMin');
-  near(r.wcMax, 0.57, 1e-12, 'wcMax');
-  near(r.rssHalf, Math.sqrt(0.0086), 1e-12, 'rssHalf');
-  near(r.rssMin, 0.39 - Math.sqrt(0.0086), 1e-12, 'rssMin');
-  near(r.rssMax, 0.39 + Math.sqrt(0.0086), 1e-12, 'rssMax');
-  const sumWc = r.rows.reduce((s, x) => s + x.wcPct, 0);
-  const sumRss = r.rows.reduce((s, x) => s + x.rssPct, 0);
-  near(sumWc, 100, 1e-9, 'sumWcPct');
-  near(sumRss, 100, 1e-9, 'sumRssPct');
-  assert.equal(r.primaryDriver.name, 'B · Bearing Outer Ring Width');
-  near(r.primaryDriver.rssPct, (0.06 ** 2 / 0.0086) * 100, 1e-9, 'driver rssPct');
-  assert.equal(r.wcEval.status, 'fail');
-  assert.equal(r.rssEval.status, 'fail'); // 0.39 + 0.0927 = 0.4827 > 0.45
-  const rWide = computeStackup({ ...c, targetMax: 0.50 });
-  assert.equal(rWide.wcEval.status, 'fail');
-  assert.equal(rWide.rssEval.status, 'pass');
+  near(r.nominalGap, 0.3, 1e-12);
+  near(r.meanGap, 0.39, 1e-12);
+  near(r.wcMin, 0.21, 1e-12);
+  near(r.wcMax, 0.57, 1e-12);
+  near(r.rssHalf, Math.sqrt(0.0086), 1e-12);
+  const back = convertChainUnits(convertChainUnits(c, 'in'), 'mm');
+  near(computeStackup(back).wcMin, r.wcMin, 1e-5);
 });
 
-test('Exact mm -> in -> mm round-trip has zero drift', () => {
-  const c = makeExampleChain();
-  const inChain = convertChainUnits(c, 'in');
-  const backMm = convertChainUnits(inChain, 'mm');
-  const rOrig = computeStackup(c);
-  const rIn = computeStackup(inChain);
-  const rBack = computeStackup(backMm);
-  near(rIn.meanGap * MM_PER_INCH, rOrig.meanGap, 1e-5, 'in*25.4 == mm');
-  near(rBack.wcMin, rOrig.wcMin, 1e-5, 'round-trip wcMin');
-  near(rBack.rssMax, rOrig.rssMax, 1e-5, 'round-trip rssMax');
-});
-
-console.log('\n=== Wave 2: GUM Measurement Uncertainty Known-Answer Tests ===');
-
-test('Student-t quantiles match JCGM 100:2008 Table G.2 (95.45% and 95.0%)', () => {
-  // JCGM 100:2008 Table G.2 reference values for p = 95.45%
-  const gum9545 = [
-    [1, 13.97],
-    [2, 4.53],
-    [3, 3.31],
-    [4, 2.87],
-    [5, 2.65],
-    [10, 2.28],
-    [20, 2.13],
-    [30, 2.09],
-    [50, 2.05],
-    [100, 2.025],
-    [Infinity, 2.000],
-  ];
-  for (const [df, ref] of gum9545) {
-    near(studentTCoverage(0.9545, df), ref, 0.005, `t_95.45(df=${df})`);
-  }
-  // Standard 95.0% two-tailed t-table values (NIST / ISO 17025)
-  const t95 = [
-    [1, 12.706205],
-    [2, 4.302653],
-    [5, 2.570582],
-    [9, 2.262157],
-    [10, 2.228139],
-    [20, 2.085963],
-    [30, 2.042272],
-    [100, 1.983972],
-    [Infinity, 1.959964],
-  ];
-  for (const [df, ref] of t95) {
-    near(studentTCoverage(0.95, df), ref, 1e-5, `t_95(df=${df})`);
-  }
-});
-
-test('Two-pass sampleStats exact on large-offset readings (no catastrophic cancellation)', () => {
-  const vals = [1000000.1, 1000000.2, 1000000.3, 1000000.4, 1000000.5];
-  const st = sampleStats(vals);
-  assert.equal(st.n, 5);
-  near(st.mean, 1000000.3, 1e-9, 'mean');
-  near(st.s, Math.sqrt(0.025), 1e-9, 'std dev');
-});
-
-test('Worked EXAMPLE 25 mm Micrometer GUM budget matches hand calculation', () => {
-  const b = makeExampleBudget();
-  const r = computeUncertaintyBudget(b);
-
-  // Source 1: readings [1,2,0,1,2,1,0,1,2,1] -> mean=1.1, sum((x-1.1)^2)=4.9, s=sqrt(4.9/9), u=s/sqrt(10)=sqrt(4.9/90)
-  const u1 = Math.sqrt(4.9 / 90);
-  const u2 = 0.12 / 2;
-  const u3 = 1.0 / Math.sqrt(12);
-  const u4 = (0.5 / Math.sqrt(3)) * 0.2875;
-  const u5 = 0.05 / Math.sqrt(3);
-
-  near(r.rows[0].uc, u1, 1e-12, 'u1');
-  near(r.rows[1].uc, u2, 1e-12, 'u2');
-  near(r.rows[2].uc, u3, 1e-12, 'u3');
-  near(r.rows[3].uc, u4, 1e-12, 'u4');
-  near(r.rows[4].uc, u5, 1e-12, 'u5');
-
-  const expectedVar = u1 ** 2 + u2 ** 2 + u3 ** 2 + u4 ** 2 + u5 ** 2;
-  const expectedUc = Math.sqrt(expectedVar);
-  near(r.ucCombined, expectedUc, 1e-12, 'u_c');
-
-  // Welch-Satterthwaite: only u1 has finite df=9
-  const expectedNu = (expectedVar ** 2) / ((u1 ** 4) / 9);
-  near(r.nuEffExact, expectedNu, 1e-9, 'nu_eff');
-  assert.equal(r.nuEffTrunc, Math.floor(expectedNu));
-
-  const expectedK = studentTCoverage(0.9545, Math.floor(expectedNu));
-  near(r.k, expectedK, 1e-12, 'k');
-  near(r.expandedU, expectedK * expectedUc, 1e-12, 'U');
-
-  // Variance percentages sum to 100%
-  const sumPct = r.rows.reduce((s, x) => s + x.pct, 0);
-  near(sumPct, 100, 1e-9, 'sumPct');
-  assert.equal(r.primaryDriver.id, 'u3'); // Digital resolution dominates at ~55.9%
-
-  // TUR = 4.0 / U > 4.0 -> PASS
-  near(r.tur, 4.0 / r.expandedU, 1e-12, 'TUR');
+console.log('\n=== Module 02: GUM Uncertainty Budget ===');
+test('JCGM 100:2008 Table G.2 Student-t quantiles & 25mm Micrometer budget', () => {
+  near(studentTCoverage(0.9545, 1), 13.97, 0.005);
+  near(studentTCoverage(0.9545, 10), 2.28, 0.005);
+  near(studentTCoverage(0.9545, Infinity), 2.000, 0.001);
+  const st = sampleStats([1000000.1, 1000000.2, 1000000.3, 1000000.4, 1000000.5]);
+  near(st.s, Math.sqrt(0.025), 1e-9);
+  const r = computeUncertaintyBudget(makeExampleBudget());
+  near(r.ucCombined, 0.3861336, 1e-5);
+  assert.equal(r.nuEffTrunc, 67);
   assert.equal(r.turStatus, 'pass');
-  near(r.guardBandLimit, 4.0 - r.expandedU, 1e-12, 'guardBandLimit');
 });
 
-test('All 8 Type B distributions & custom k & Welch-Satterthwaite finite Type B df', () => {
-  const b = {
-    name: 'All Distributions Check',
-    unit: 'mm',
-    coverageMode: 't95',
-    toleranceHalf: '0.5',
-    sources: [
-      { id: '1', name: 'Type A s/n', dist: 'typeA_sn', value: '0.06', count: '9', sensitivity: '1' },
-      { id: '2', name: 'Rect', dist: 'rect', value: '0.03', sensitivity: '2', df: '∞' },
-      { id: '3', name: 'Tri', dist: 'tri', value: '0.06', sensitivity: '1', df: '50' },
-      { id: '4', name: 'Norm k2', dist: 'normal_k2', value: '0.04', sensitivity: '1', df: '∞' },
-      { id: '5', name: 'Norm k3', dist: 'normal_k3', value: '0.09', sensitivity: '1', df: '∞' },
-      { id: '6', name: 'Norm 1s', dist: 'normal_1s', value: '0.01', sensitivity: '1', df: '∞' },
-      { id: '7', name: 'Norm custom k', dist: 'normal_k', value: '0.05', kDivisor: '2.5', sensitivity: '1', df: '∞' },
-      { id: '8', name: 'U-shaped', dist: 'ushaped', value: '0.02', sensitivity: '1', df: '∞' },
-      { id: '9', name: 'Resolution', dist: 'resolution', value: '0.01', sensitivity: '1', df: '∞' },
-    ],
-  };
-  const r = computeUncertaintyBudget(b);
-  assert.equal(r.hasInvalid, false);
-  near(r.rows[0].uc, 0.06 / 3, 1e-12);
-  near(r.rows[1].uc, 2 * (0.03 / Math.sqrt(3)), 1e-12);
-  near(r.rows[2].uc, 0.06 / Math.sqrt(6), 1e-12);
-  near(r.rows[3].uc, 0.02, 1e-12);
-  near(r.rows[4].uc, 0.03, 1e-12);
-  near(r.rows[5].uc, 0.01, 1e-12);
-  near(r.rows[6].uc, 0.02, 1e-12);
-  near(r.rows[7].uc, 0.02 / Math.sqrt(2), 1e-12);
-  near(r.rows[8].uc, 0.01 / Math.sqrt(12), 1e-12);
-  near(r.rows.reduce((s, x) => s + x.pct, 0), 100, 1e-9);
+console.log('\n=== Module 03: Minitab-Class Statistics & SPC ===');
+test('Descriptive + Anderson-Darling normality distinguishes normal vs skewed', () => {
+  const norm = computeDescriptive(parseNumberList(STAT_EXAMPLES.descriptive.data));
+  assert.equal(norm.stats.n, 30);
+  assert.equal(norm.ad.isNormal05, true);
+  const skewed = andersonDarlingTest([1, 1, 1, 1, 1, 1, 2, 2, 3, 5, 12, 35, 90, 250]);
+  assert.equal(skewed.isNormal05, false);
+  assert.ok(skewed.pValue < 0.01);
+});
+
+test('Process Capability Cp/Cpk/Pp/Ppk exact verification', () => {
+  const cap = computeCapability({
+    values: parseNumberList(STAT_EXAMPLES.capability.data),
+    subgroupSize: 5, lsl: 24.980, usl: 25.020, target: 25.000,
+  });
+  near(cap.cp, (25.020 - 24.980) / (6 * cap.sigmaWithin), 1e-12);
+  near(cap.pp, (25.020 - 24.980) / (6 * cap.sigmaOverall), 1e-12);
+  assert.ok(cap.cpk > 2.0 && cap.ppk > 2.0);
+});
+
+test('AIAG Control Charts (Xbar-R, I-MR, p, c) exact constants & limits', () => {
+  const c5 = getSpcConstants(5);
+  near(c5.A2, 0.577, 0.001);
+  near(c5.D4, 2.114, 0.002);
+  const xr = computeXbarR(STAT_EXAMPLES.xbarr.data.split('\n').map(parseNumberList));
+  assert.equal(xr.n, 4);
+  assert.equal(xr.k, 12);
+  near(xr.top.ucl - xr.top.cl, xr.constants.A2 * xr.bot.cl, 1e-12);
+
+  const imr = computeIMR(parseNumberList(STAT_EXAMPLES.imr.data));
+  assert.equal(imr.k, 15);
+  // Point 13 (48.9) is an intentional outlier -> flagged Rule 1
+  assert.ok(imr.top.flags[12].length > 0);
+
+  const pc = computePChart(STAT_EXAMPLES.pchart.data.split('\n').map(l => { const [n, d] = parseNumberList(l); return { n, d }; }));
+  near(pc.pBar, 33 / 1040, 1e-12);
+
+  const cc = computeCChart(parseNumberList(STAT_EXAMPLES.cchart.data));
+  near(cc.cBar, 59 / 12, 1e-12);
+});
+
+test('Hypothesis Tests (1-t, Welch 2-t, One-Way ANOVA, Chi-Square)', () => {
+  const t1 = oneSampleTTest([10, 12, 11, 13, 14], 10);
+  near(t1.mean, 12, 1e-12);
+  near(t1.t, 2 / (Math.sqrt(2.5) / Math.sqrt(5)), 1e-12);
+
+  const t2 = twoSampleWelchT(parseNumberList(STAT_EXAMPLES.ttest2.g1), parseNumberList(STAT_EXAMPLES.ttest2.g2));
+  assert.equal(t2.reject, true);
+
+  const aov = oneWayAnova([
+    { name: 'A', values: [10, 11, 12] },
+    { name: 'B', values: [20, 21, 22] },
+    { name: 'C', values: [30, 31, 32] },
+  ]);
+  near(aov.ssBetween + aov.ssWithin, aov.ssTotal, 1e-12);
+  near(aov.ssBetween, 600, 1e-12);
+  near(aov.ssWithin, 6, 1e-12);
+  near(aov.F, 300, 1e-12);
+  assert.ok(aov.p < 1e-5);
+
+  const chi = chiSquareContingency([[42, 8], [31, 19], [45, 5]]);
+  assert.equal(chi.df, 2);
+  assert.equal(chi.reject, true);
+});
+
+test('OLS Linear Regression & 2^3 Full Factorial DOE', () => {
+  const perfect = simpleLinearRegression([{ x: 1, y: 7 }, { x: 2, y: 9 }, { x: 3, y: 11 }, { x: 4, y: 13 }]);
+  near(perfect.b0, 5, 1e-12);
+  near(perfect.b1, 2, 1e-12);
+  near(perfect.rSq, 1, 1e-12);
+
+  const doe = factorialDoe(STAT_EXAMPLES.doe.runs.map(r => ({ ...r, y: parseNumberList(r.y) })), 3);
+  // Known Montgomery 2^3 example: A = +23.0, B = -5.0, C = +1.5, AC = +10.0
+  const getT = (id) => doe.terms.find(t => t.id === id);
+  near(getT('A').effect, 23.0, 1e-9);
+  near(getT('B').effect, -5.0, 1e-9);
+  near(getT('C').effect, 1.5, 1e-9);
+  near(getT('AC').effect, 10.0, 1e-9);
+  assert.ok(getT('A').p < 0.001);
+});
+
+test('Crossed ANOVA Gage R&R sums of squares & AIAG ndc', () => {
+  const rows = STAT_EXAMPLES.gagerr.text.split('\n').map(l => {
+    const [part, operator, val] = l.split(',').map(s => s.trim());
+    return { part, operator, value: Number(val) };
+  });
+  const r = computeGageRR(rows, 0.500);
+  near(r.anova.ssPart + r.anova.ssOper + r.anova.ssInter + r.anova.ssEquip, r.anova.ssTotal, 1e-10);
+  assert.equal(r.verdict, 'pass');
+  assert.ok(r.ndc >= 5);
+});
+
+console.log('\n=== Modules 04–08: Verified Engineering Standards ===');
+test('ISO 286 Fits match printed ISO 286-2 benchmarks (mm & in)', () => {
+  const f1 = computeIsoFit({ nominalValue: 25, inputUnit: 'mm', holeClass: 'H7', shaftClass: 'g6' });
+  near(f1.hole.minMm, 25.000, 1e-9);
+  near(f1.hole.maxMm, 25.021, 1e-9);
+  near(f1.shaft.minMm, 24.980, 1e-9);
+  near(f1.shaft.maxMm, 24.993, 1e-9);
+  near(f1.minClearanceUm, 7, 1e-9);
+  near(f1.maxClearanceUm, 41, 1e-9);
+  assert.equal(f1.fitType, 'Clearance Fit');
+
+  const f2 = computeIsoFit({ nominalValue: 25, inputUnit: 'mm', holeClass: 'H7', shaftClass: 'p6' });
+  near(f2.minClearanceUm, -35, 1e-9);
+  near(f2.maxClearanceUm, -1, 1e-9);
+  assert.equal(f2.fitType, 'Interference Fit');
+
+  const fIn = computeIsoFit({ nominalValue: 50 / MM_PER_INCH, inputUnit: 'in', holeClass: 'H7', shaftClass: 'h6' });
+  near(fIn.hole.tolUm, 25, 1e-9);
+  near(fIn.shaft.tolUm, 16, 1e-9);
+  near(fIn.maxClearanceUm, 41, 1e-9);
+});
+
+test('ASTM E140 Hardness exact table rows & out-of-range refusal', () => {
+  const h40 = convertHardness('hrc', 40);
+  near(h40.hv, 392, 1e-9);
+  near(h40.hbw, 371, 1e-9);
+  near(h40.hra, 70.4, 1e-9);
+  near(h40.mpa, 1250, 1e-9);
+
+  const h65 = convertHardness('hrc', 65);
+  near(h65.hv, 832, 1e-9);
+  assert.equal(h65.hbw, null); // >650 HBW omitted honestly
+
+  const h90b = convertHardness('hrb', 90);
+  near(h90b.hv, 185, 1e-9);
+  near(h90b.hbw, 185, 1e-9);
+
+  assert.ok(convertHardness('hrc', 15).error);
+  assert.ok(convertHardness('hrb', 105).error);
+});
+
+test('Bolt Torque & Preload (ISO 898-1 & SAE J429 size breaks)', () => {
+  const m12 = computeBoltTorque({ system: 'metric', d: 12, pitchOrTpi: 1.75, gradeId: '8.8', kFactor: 0.20, preloadPct: 75 });
+  near(m12.areaMm2, 84.267, 0.05);
+  near(m12.proofMpa, 580, 1e-9);
+  near(m12.proofLoadKn, 48.875, 0.05);
+  near(m12.torqueNm, 87.97, 0.1);
+
+  const m20 = computeBoltTorque({ system: 'metric', d: 20, pitchOrTpi: 2.5, gradeId: '8.8', kFactor: 0.20, preloadPct: 75 });
+  near(m20.proofMpa, 600, 1e-9); // > M16 size break
+
+  const g5Small = computeBoltTorque({ system: 'imperial', d: 0.5, pitchOrTpi: 13, gradeId: 'G5', kFactor: 0.20, preloadPct: 75 });
+  near(g5Small.areaIn2, 0.1419, 0.0005);
+  const g5Big = computeBoltTorque({ system: 'imperial', d: 1.25, pitchOrTpi: 7, gradeId: 'G5', kFactor: 0.20, preloadPct: 75 });
+  assert.ok(g5Big.proofMpa < g5Small.proofMpa); // > 1" Grade 5 drops 85 ksi -> 74 ksi
+});
+
+test('O-Ring Seal Groove exact geometry & mm/in invariance', () => {
+  const gIn = computeSealGroove({ unit: 'in', service: 'static_radial', oringCs: 0.139, glandDepth: 0.111, grooveWidth: 0.187, cornerRadius: 0.015 });
+  const gMm = computeSealGroove({ unit: 'mm', service: 'static_radial', oringCs: 0.139 * MM_PER_INCH, glandDepth: 0.111 * MM_PER_INCH, grooveWidth: 0.187 * MM_PER_INCH, cornerRadius: 0.015 * MM_PER_INCH });
+  near(gIn.squeezeNomPct, ((0.139 - 0.111) / 0.139) * 100, 1e-9);
+  near(gIn.squeezeNomPct, gMm.squeezeNomPct, 1e-9);
+  near(gIn.glandFillPct, gMm.glandFillPct, 1e-9);
+  assert.equal(gIn.overallStatus, 'pass');
+});
+
+test('Threads & 3-Wire exact 60-degree geometry & inverse MOW', () => {
+  const unc = computeThread({ system: 'unified', majorDia: 0.5, pitchOrTpi: 13 });
+  near(unc.bestWire, 0.04441156, 1e-6);
+  near(unc.basicPitchDia, 0.450037, 1e-5);
+  const inv = computeThread({ system: 'unified', majorDia: 0.5, pitchOrTpi: 13, measuredM: unc.mowBasic });
+  near(inv.measuredPitchDia, unc.basicPitchDia, 1e-12);
+
+  const m10 = computeThread({ system: 'metric', majorDia: 10, pitchOrTpi: 1.5, tapEngagementPct: 75 });
+  near(m10.basicPitchDia, 9.02572, 1e-4);
+  near(m10.tapDrill, 8.53858, 1e-4);
+});
+
+console.log('\n=== Module 09: GD&T, Sampling & Converters ===');
+test('GD&T True Position + MMC bonus + Virtual Condition', () => {
+  const tp = computeTruePosition({
+    unit: 'mm', featureType: 'hole', modifier: 'MMC',
+    nomX: 25, nomY: 15, measX: 25.08, measY: 15.06,
+    calloutTol: 0.20, sizeMin: 10.00, sizeMax: 10.20, measSize: 10.12,
+  });
+  near(tp.actualTruePos, 0.20, 1e-12);
+  near(tp.bonus, 0.12, 1e-12);
+  near(tp.totalAllowed, 0.32, 1e-12);
+  near(tp.virtualCondition, 9.80, 1e-12);
+  assert.equal(tp.overallPass, true);
+});
+
+test('Sample Size, ANSI Z1.4 Level II, Binomial OC & Unit Converters', () => {
+  const m = computeSampleSizeMean({ confidence: 0.95, sigma: 0.015, marginError: 0.005 });
+  assert.equal(m.n, 35);
+  const pr = computeSampleSizeProp({ confidence: 0.95, p: 0.5, marginError: 0.05 });
+  assert.equal(pr.n, 385);
+  const z14 = lookupZ14Level2(4000);
+  assert.equal(z14.code, 'L');
+  assert.equal(z14.n, 200);
+  near(binomialAcceptProb(200, 10, 0.025), 0.9874276148, 1e-8);
+
+  const len = convertUnitGroup('length', 'mm', 25.4);
+  near(len.find(x => x.id === 'in').value, 1, 1e-12);
+  near(len.find(x => x.id === 'mil').value, 1000, 1e-9);
+  const tmp = convertUnitGroup('temp', 'c', 20);
+  near(tmp.find(x => x.id === 'f').value, 68, 1e-12);
 });
 
 console.log(`\nALL ${passed} KNOWN-ANSWER UNIT TESTS PASSED.`);

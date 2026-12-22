@@ -8,8 +8,9 @@ import {
   computeStackup,
   makeExampleChain,
   makeBlankChain,
-} from './math.js?v=1.1.0';
-import { $, esc } from '../../js/ui.js?v=1.1.0';
+} from './math.js?v=2.0.0';
+import { $, esc } from '../../js/ui.js?v=2.0.0';
+import { onUnitChange, setGlobalUnit } from '../../js/units.js?v=2.0.0';
 
 const ACTIVE_KEY = 'qatoolkit.stackup.active.v1';
 const SAVED_KEY = 'qatoolkit.stackup.chains.v1';
@@ -84,12 +85,8 @@ export function mount(root, { actionsRoot, toast }) {
   let pendingUnit = null;
   const persistActive = () => { try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(chain)); } catch { } };
 
-  // Module top-bar actions
+  // Module top-bar actions (global mm/in lives in the app topbar)
   actionsRoot.innerHTML = `
-    <div class="unit-seg" role="group" aria-label="Units">
-      <button type="button" class="u-btn" data-unit="mm" aria-pressed="true">mm</button>
-      <button type="button" class="u-btn" data-unit="in" aria-pressed="false">in</button>
-    </div>
     <button type="button" class="btn sm" id="btnSaved" aria-haspopup="dialog">Saved <span class="badge" id="savedCount">0</span></button>
     <button type="button" class="btn sm" id="btnCsv">CSV</button>
     <button type="button" class="btn sm primary" id="btnPrint">Print / PDF</button>
@@ -569,18 +566,18 @@ RSS Max = G_mean + T_RSS = ${fmt(res.meanGap, u)} + ${fmt(res.rssHalf, u)} = ${f
   $('#btnNewChain', root).onclick = () => { chain = makeBlankChain(chain.unit); onChainMutated(true); toast('Started a new blank chain.'); };
   $('#btnLoadExample', root).onclick = () => { chain = makeExampleChain(); onChainMutated(true); toast('Loaded worked EXAMPLE.'); };
 
-  for (const b of actionsRoot.querySelectorAll('.u-btn')) {
-    b.onclick = () => {
-      const target = b.dataset.unit;
-      if (target === chain.unit) return;
-      pendingUnit = target;
-      $('#unitTitle', root).textContent = `Switch to ${target === 'in' ? 'Inches (in)' : 'Millimeters (mm)'}`;
-      $('#unitMsg', root).textContent = target === 'in'
-        ? `Convert all dimensions & target limits from mm to inches (÷ ${MM_PER_INCH}), or only change the unit label?`
-        : `Convert all dimensions & target limits from inches to mm (× ${MM_PER_INCH}), or only change the unit label?`;
-      $('#unitModal', root).hidden = false;
-    };
-  }
+  const openUnitSwitch = (target) => {
+    if (target === chain.unit) return;
+    pendingUnit = target;
+    $('#unitTitle', root).textContent = `Switch to ${target === 'in' ? 'Inches (in)' : 'Millimeters (mm)'}`;
+    $('#unitMsg', root).textContent = target === 'in'
+      ? `Convert all dimensions & target limits from mm to inches (÷ ${MM_PER_INCH}), or only change the unit label?`
+      : `Convert all dimensions & target limits from inches to mm (× ${MM_PER_INCH}), or only change the unit label?`;
+    $('#unitModal', root).hidden = false;
+  };
+  const offUnit = onUnitChange(openUnitSwitch);
+  setGlobalUnit(chain.unit);
+
   $('#btnUnitConvert', root).onclick = () => {
     if (pendingUnit) chain = convertChainUnits(chain, pendingUnit);
     pendingUnit = null;
@@ -595,12 +592,17 @@ RSS Max = G_mean + T_RSS = ${fmt(res.meanGap, u)} + ${fmt(res.rssHalf, u)} = ${f
     onChainMutated(true);
     toast(`Switched unit label to ${chain.unit}.`);
   };
-  $('#btnCloseUnit', root).onclick = () => { pendingUnit = null; $('#unitModal', root).hidden = true; };
+  const cancelUnit = () => {
+    pendingUnit = null;
+    $('#unitModal', root).hidden = true;
+    setGlobalUnit(chain.unit);
+  };
+  $('#btnCloseUnit', root).onclick = cancelUnit;
 
   $('#btnSaved', actionsRoot).onclick = () => { renderSavedModal(); $('#savedModal', root).hidden = false; };
   $('#btnCloseSaved', root).onclick = () => { $('#savedModal', root).hidden = true; };
   $('#savedModal', root).onclick = (e) => { if (e.target === $('#savedModal', root)) $('#savedModal', root).hidden = true; };
-  $('#unitModal', root).onclick = (e) => { if (e.target === $('#unitModal', root)) { pendingUnit = null; $('#unitModal', root).hidden = true; } };
+  $('#unitModal', root).onclick = (e) => { if (e.target === $('#unitModal', root)) cancelUnit(); };
 
   $('#btnCsv', actionsRoot).onclick = () => {
     const res = computeStackup(chain);
@@ -620,7 +622,7 @@ RSS Max = G_mean + T_RSS = ${fmt(res.meanGap, u)} + ${fmt(res.rssHalf, u)} = ${f
     if (e.key === 'Escape') {
       const sm = $('#savedModal', root), um = $('#unitModal', root);
       if (sm) sm.hidden = true;
-      if (um) { pendingUnit = null; um.hidden = true; }
+      if (um && !um.hidden) cancelUnit();
     }
   };
   window.addEventListener('keydown', onKey);
@@ -639,6 +641,7 @@ RSS Max = G_mean + T_RSS = ${fmt(res.meanGap, u)} + ${fmt(res.rssHalf, u)} = ${f
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    offUnit();
     if (window.__qatoolkit) delete window.__qatoolkit.stackup;
   };
 }

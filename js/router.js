@@ -1,6 +1,6 @@
 // Lightweight hash router for QA Toolkit (#/ home, #/<moduleId>).
-import { getModule } from './registry.js?v=1.1.0';
-import { toast } from './ui.js?v=1.1.0';
+import { getModule } from './registry.js?v=2.0.0';
+import { toast } from './ui.js?v=2.0.0';
 
 let activeCleanup = null;
 let currentRoute = 'home';
@@ -28,7 +28,7 @@ export function initRouter({ root, actionsRoot, renderHome, onRouteChange }) {
 
     if (id === 'home') {
       currentRoute = 'home';
-      document.title = 'QA Toolkit — Engineering & Quality Calculators';
+      document.title = 'QA Toolkit — Metrology, SPC & Engineering Suite';
       renderHome(root);
       onRouteChange('home', null);
       window.scrollTo(0, 0);
@@ -41,7 +41,7 @@ export function initRouter({ root, actionsRoot, renderHome, onRouteChange }) {
       return;
     }
     if (mod.status !== 'live' || !mod.load) {
-      toast(`${mod.name} is coming soon.`);
+      toast(`${mod.name} is not available.`);
       navigate('home');
       return;
     }
@@ -55,7 +55,7 @@ export function initRouter({ root, actionsRoot, renderHome, onRouteChange }) {
       window.scrollTo(0, 0);
     } catch (err) {
       console.error(err);
-      root.innerHTML = `<div class="shell"><div class="card"><p class="hint">Could not load module: ${err.message}</p></div></div>`;
+      root.innerHTML = `<div class="shell-single"><div class="card"><p class="hint">Could not load module: ${err.message}</p></div></div>`;
     }
   };
 
