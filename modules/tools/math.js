@@ -1,8 +1,8 @@
 // Module 09: Complete ASME Y14.5 GD&T Suite, Tool Advisor, Sample Size / Z1.4 / Binomial OC, & Converters.
 // Pure IEEE-754 float64, zero DOM dependencies.
 
-import { normalInv, logGamma } from '../../js/stats-core.js?v=2.2.0';
-import { MM_PER_INCH } from '../../js/units.js?v=2.2.0';
+import { normalInv, logGamma } from '../../js/stats-core.js?v=2.3.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.3.0';
 
 // ---------- 1. GD&T TRUE POSITION, MMC/LMC BONUS, VIRTUAL & RESULTANT CONDITION ----------
 export function computeTruePosition({
@@ -227,7 +227,116 @@ export function convertUnitGroup(groupId, fromId, value) {
   return g.units.map(u => ({ id: u.id, label: u.label, value: u.fromBase(baseVal) }));
 }
 
-// ---------- 4. QA TOOL ADVISOR MATRIX ----------
+// ---------- 4. THERMAL EXPANSION COMPENSATION (ISO 1: 20 °C / 68 °F REFERENCE) ----------
+export const THERMAL_MATERIALS = [
+  { id: 'steel',    label: 'Carbon / Alloy Steel (1018, 4140, Gage)', cte: 11.5 },
+  { id: 'ss304',    label: 'Stainless Steel 304 / 316 (Austenitic)',  cte: 16.5 },
+  { id: 'ss174',    label: 'Stainless Steel 17-4 PH / 410 / 420',     cte: 10.8 },
+  { id: 'al6061',   label: 'Aluminum 6061-T6 / 7075',                 cte: 23.6 },
+  { id: 'ti64',     label: 'Titanium Ti-6Al-4V',                      cte: 8.6 },
+  { id: 'brass',    label: 'Brass C360 / Bronze',                     cte: 20.5 },
+  { id: 'iron',     label: 'Gray Cast Iron',                          cte: 10.5 },
+  { id: 'ceramic',  label: 'Ceramic / Zirconia Gage',                 cte: 9.5 },
+  { id: 'invar',    label: 'Invar 36 (Low-Expansion)',                cte: 1.2 },
+  { id: 'delrin',   label: 'Acetal / Delrin (POM)',                   cte: 110.0 },
+  { id: 'nylon',    label: 'Nylon 6/6',                               cte: 80.0 },
+  { id: 'zero',     label: 'Temp-Compensated Scale / Zero CTE (0.0)', cte: 0.0 },
+];
+
+export function computeThermalExpansion({
+  length,
+  unit = 'mm',
+  temp,
+  tempUnit = 'c',
+  partCte = 11.5,
+  gageCte = 11.5,
+}) {
+  if (!(length > 0) || !Number.isFinite(temp) || !Number.isFinite(partCte) || !Number.isFinite(gageCte)) {
+    return { error: 'Enter positive length, valid temperature, and numeric CTE values.' };
+  }
+  const tempC = tempUnit === 'f' ? (temp - 32) * (5 / 9) : temp;
+  const deltaT = tempC - 20.0; // ISO 1 standard reference temperature 20 °C
+  const lengthMm = unit === 'in' ? length * MM_PER_INCH : length;
+
+  // ΔL = α × 10^-6 × L × ΔT
+  const partGrowthMm = partCte * 1e-6 * lengthMm * deltaT;
+  const gageGrowthMm = gageCte * 1e-6 * lengthMm * deltaT;
+  const diffErrorMm = (partCte - gageCte) * 1e-6 * lengthMm * deltaT;
+
+  const partGrowthUm = partGrowthMm * 1000;
+  const gageGrowthUm = gageGrowthMm * 1000;
+  const diffErrorUm = diffErrorMm * 1000;
+
+  const toUnit = (mm) => (unit === 'in' ? mm / MM_PER_INCH : mm);
+  const trueAt20 = length - toUnit(diffErrorMm);
+  const absAt20 = length - toUnit(partGrowthMm);
+
+  return {
+    unit, tempUnit, tempC, deltaT, length, lengthMm, partCte, gageCte,
+    partGrowthMm, gageGrowthMm, diffErrorMm,
+    partGrowthUm, gageGrowthUm, diffErrorUm,
+    partGrowthUnit: toUnit(partGrowthMm),
+    gageGrowthUnit: toUnit(gageGrowthMm),
+    diffErrorUnit: toUnit(diffErrorMm),
+    trueAt20,
+    absAt20,
+  };
+}
+
+// ---------- 5. SURFACE FINISH CONVERTER (ISO 1302 / ASME B46.1) ----------
+export const ISO_N_GRADES = [
+  { grade: 'N1',  raUm: 0.025, raUin: 1,    process: 'Lapping, superfinishing' },
+  { grade: 'N2',  raUm: 0.05,  raUin: 2,    process: 'Honing, lapping, polishing' },
+  { grade: 'N3',  raUm: 0.1,   raUin: 4,    process: 'Fine grinding, honing' },
+  { grade: 'N4',  raUm: 0.2,   raUin: 8,    process: 'Precision grinding, reaming' },
+  { grade: 'N5',  raUm: 0.4,   raUin: 16,   process: 'Grinding, fine turning / boring' },
+  { grade: 'N6',  raUm: 0.8,   raUin: 32,   process: 'Finish turning, milling, grinding' },
+  { grade: 'N7',  raUm: 1.6,   raUin: 63,   process: 'Good commercial CNC turning / milling' },
+  { grade: 'N8',  raUm: 3.2,   raUin: 125,  process: 'General machining, standard milling' },
+  { grade: 'N9',  raUm: 6.3,   raUin: 250,  process: 'Rough machining, die casting' },
+  { grade: 'N10', raUm: 12.5,  raUin: 500,  process: 'Rough milling, sand casting, forging' },
+  { grade: 'N11', raUm: 25.0,  raUin: 1000, process: 'Very rough cutting, flame cutting' },
+  { grade: 'N12', raUm: 50.0,  raUin: 2000, process: 'Sawing, coarse casting' },
+];
+
+export function computeSurfaceFinish({ inputScale = 'ra_um', value }) {
+  if (!(value > 0)) return { error: 'Enter a positive roughness value.' };
+  const UIN_PER_UM = 1000 / MM_PER_INCH; // exact 39.37007874015748 µin / µm
+  const SINE_RQ_RATIO = Math.PI / (2 * Math.SQRT2); // ≈ 1.11072073
+
+  let raUm;
+  if (inputScale === 'ra_um') raUm = value;
+  else if (inputScale === 'ra_uin') raUm = value / UIN_PER_UM;
+  else if (inputScale === 'rq_um') raUm = value / SINE_RQ_RATIO;
+  else if (inputScale === 'rq_uin') raUm = (value / UIN_PER_UM) / SINE_RQ_RATIO;
+  else if (inputScale === 'rz_um') raUm = value / 5.0; // typical midpoint approximation
+  else return { error: 'Unknown surface finish scale.' };
+
+  const raUin = raUm * UIN_PER_UM;
+  const rqUm = raUm * SINE_RQ_RATIO;
+  const rqUin = rqUm * UIN_PER_UM;
+  const rzLoUm = raUm * 4.0;
+  const rzMidUm = raUm * 5.0;
+  const rzHiUm = raUm * 7.2;
+
+  // Closest ISO 1302 N-grade (log-distance so geometric progression matches cleanly)
+  let nearest = ISO_N_GRADES[0];
+  let bestDist = Infinity;
+  for (const g of ISO_N_GRADES) {
+    const d = Math.abs(Math.log2(raUm / g.raUm));
+    if (d < bestDist) { bestDist = d; nearest = g; }
+  }
+  const meetsGrade = ISO_N_GRADES.find(g => raUm <= g.raUm * 1.000001) || null;
+
+  return {
+    inputScale, value, raUm, raUin, rqUm, rqUin,
+    rzLoUm, rzMidUm, rzHiUm,
+    nearestGrade: nearest,
+    meetsGrade,
+  };
+}
+
+// ---------- 6. QA TOOL ADVISOR MATRIX ----------
 export const TOOL_ADVISOR_ITEMS = [
   {
     category: 'Dimensional',
@@ -246,9 +355,23 @@ export const TOOL_ADVISOR_ITEMS = [
   {
     category: 'GD&T',
     question: 'Check True Position, MMC bonus, ±X/Y, or Fixed/Floating holes?',
-    answer: 'Complete ASME Y14.5 GD&T Suite with live Feature Control Frame and all 14 symbols.',
-    actionTab: 'gdt',
+    answer: 'Dedicated ASME Y14.5 GD&T Suite with live Feature Control Frame and all 14 symbols.',
+    route: 'gdt',
     cta: 'Open GD&T Suite →',
+  },
+  {
+    category: 'Metrology',
+    question: 'Part measured warm/cold vs. 20 °C (68 °F) blueprint?',
+    answer: 'Thermal expansion & differential gage-block error compensation per ISO 1.',
+    actionTab: 'thermal',
+    cta: 'Thermal Expansion →',
+  },
+  {
+    category: 'Surface',
+    question: 'Convert Ra µm ↔ µin, RMS (Rq), Rz, and ISO 1302 N-Grades?',
+    answer: 'Exact Ra unit conversion, ISO N1–N12 grade lookup, and honest Rq/Rz ranges.',
+    actionTab: 'finish',
+    cta: 'Surface Finish →',
   },
   {
     category: 'SPC & Capability',
@@ -256,12 +379,5 @@ export const TOOL_ADVISOR_ITEMS = [
     answer: 'Control charts, Anderson-Darling normality, Cp/Cpk/Pp/Ppk, ANOVA, DOE & Gage R&R.',
     route: 'statistics',
     cta: 'SPC & Statistics →',
-  },
-  {
-    category: 'Fits & Fasteners',
-    question: 'ISO 286 limits, ASTM E140 hardness, bolt torque, O-rings, or 3-wire?',
-    answer: 'Verified ISO 286, ASTM E140, ISO 898-1/SAE J429, AS568, and 60° 3-wire tools.',
-    route: 'torque',
-    cta: 'Bolt Torque →',
   },
 ];

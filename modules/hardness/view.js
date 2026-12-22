@@ -1,6 +1,6 @@
 // Module 05: ASTM E140 Hardness Conversion UI (Non-Austenitic Steels).
-import { convertHardness, E140_TABLE1 } from './math.js?v=2.2.0';
-import { $, esc } from '../../js/ui.js?v=2.2.0';
+import { convertHardness, E140_TABLE1 } from './math.js?v=2.3.0';
+import { $, esc } from '../../js/ui.js?v=2.3.0';
 
 const KEY = 'qatoolkit.hardness.v1';
 
@@ -44,6 +44,26 @@ export function mount(root, { actionsRoot, toast }) {
               <input type="text" inputmode="decimal" id="hVal" value="${esc(state.value)}">
             </label>
           </div>
+          <div class="form-grid-3" style="margin-top:2px">
+            <label class="field-box">
+              <span>Drawing Spec Scale (Opt.)</span>
+              <select id="hSpecScale" class="select-in">
+                <option value="hrc">HRC</option>
+                <option value="hv">HV</option>
+                <option value="hbw">HBW</option>
+                <option value="hrb">HRB</option>
+                <option value="hra">HRA</option>
+              </select>
+            </label>
+            <label class="field-box">
+              <span>Spec Min</span>
+              <input type="text" inputmode="decimal" id="hSpecMin" value="${esc(state.specMin || '')}" placeholder="e.g. 38">
+            </label>
+            <label class="field-box">
+              <span>Spec Max</span>
+              <input type="text" inputmode="decimal" id="hSpecMax" value="${esc(state.specMax || '')}" placeholder="e.g. 44">
+            </label>
+          </div>
           <div class="warn-banner">
             <strong>ASTM E140 Scope Notice:</strong> Valid for non-austenitic carbon, alloy, and tool steels only (NOT austenitic 304/316 stainless, aluminum, or brass). Converted values are approximate — always report the original measured scale.
           </div>
@@ -73,6 +93,7 @@ export function mount(root, { actionsRoot, toast }) {
   `;
 
   $('#hScale', root).value = state.scale;
+  $('#hSpecScale', root).value = state.specScale || 'hrc';
 
   function render() {
     const r = convertHardness(state.scale, Number(state.value));
@@ -84,12 +105,35 @@ export function mount(root, { actionsRoot, toast }) {
     }
     lastRes = r;
     const fmt = (v, d = 1) => v === null || !Number.isFinite(v) ? '—' : v.toFixed(d);
+
+    // Optional Drawing Spec Pass/Fail check
+    let specHtml = '';
+    const spScale = state.specScale || 'hrc';
+    const spMin = state.specMin !== undefined && state.specMin !== '' ? Number(state.specMin) : NaN;
+    const spMax = state.specMax !== undefined && state.specMax !== '' ? Number(state.specMax) : NaN;
+    const actualInSpecScale = r[spScale];
+    if ((Number.isFinite(spMin) || Number.isFinite(spMax)) && actualInSpecScale !== null && Number.isFinite(actualInSpecScale)) {
+      const okMin = !Number.isFinite(spMin) || actualInSpecScale >= spMin - 1e-9;
+      const okMax = !Number.isFinite(spMax) || actualInSpecScale <= spMax + 1e-9;
+      const pass = okMin && okMax;
+      const rangeStr = `${Number.isFinite(spMin) ? spMin : '−∞'} to ${Number.isFinite(spMax) ? spMax : '+∞'} ${spScale.toUpperCase()}`;
+      specHtml = `
+        <div class="eval-card ${pass ? 'pass' : 'fail'}">
+          <div class="eval-head">
+            <div><div class="eval-title">Drawing Spec Check (${spScale.toUpperCase()})</div><div class="eval-sub">SPEC: ${esc(rangeStr)}</div></div>
+            <span class="pill ${pass ? 'pass' : 'fail'}">${pass ? 'IN SPEC' : 'OUT OF SPEC'}</span>
+          </div>
+          <div class="eval-msg mono">Converted Value = ${fmt(actualInSpecScale, 1)} ${spScale.toUpperCase()} (from ${r.sourceValue} ${r.sourceScale})</div>
+        </div>`;
+    }
+
     out.innerHTML = `
       <div class="card">
         <div class="card-h">
           <h2>Converted Equivalents</h2>
           <span class="unit-tag">${esc(r.tableUsed)}</span>
         </div>
+        ${specHtml}
         <div class="kpi-grid-4">
           <div class="metric"><div class="m-label">Rockwell C (HRC)</div><div class="m-val">${fmt(r.hrc, 1)}</div><div class="m-sub">150 kgf cone</div></div>
           <div class="metric"><div class="m-label">Vickers (HV)</div><div class="m-val">${fmt(r.hv, 0)}</div><div class="m-sub">136° pyramid</div></div>
@@ -110,18 +154,21 @@ export function mount(root, { actionsRoot, toast }) {
           </tbody>
         </table></div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Audit-Ready Report Statement</h2></div>
+      <details class="formula-fold">
+        <summary>Audit-Ready Report Statement</summary>
         <div class="formulas-body">Measured: ${r.sourceValue} ${r.sourceScale}
 Converted per ${r.tableUsed} (linear interpolation between verified table rows):
   HRC ≈ ${fmt(r.hrc, 1)} · HV ≈ ${fmt(r.hv, 0)} · HBW ≈ ${fmt(r.hbw, 0)} · HRB ≈ ${fmt(r.hrb, 1)}
   Approx. Tensile ≈ ${r.mpa !== null ? `${Math.round(r.mpa)} MPa (${Math.round(r.ksi)} ksi)` : 'Not tabulated at this hardness'}</div>
-      </div>
+      </details>
     `;
   }
 
   $('#hScale', root).addEventListener('change', e => { state.scale = e.target.value; persist(); render(); });
   $('#hVal', root).addEventListener('input', e => { state.value = e.target.value; persist(); render(); });
+  $('#hSpecScale', root).addEventListener('change', e => { state.specScale = e.target.value; persist(); render(); });
+  $('#hSpecMin', root).addEventListener('input', e => { state.specMin = e.target.value; persist(); render(); });
+  $('#hSpecMax', root).addEventListener('input', e => { state.specMax = e.target.value; persist(); render(); });
 
   const onAction = (e) => {
     if (e.target.closest('#btnHardPrint')) window.print();

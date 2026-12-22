@@ -15,10 +15,10 @@ import {
   factorialDoe,
   computeGageRR,
   STAT_EXAMPLES,
-} from './math.js?v=2.2.0';
-import { normalPdf } from '../../js/stats-core.js?v=2.2.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.2.0';
-import { $, esc } from '../../js/ui.js?v=2.2.0';
+} from './math.js?v=2.3.0';
+import { normalPdf } from '../../js/stats-core.js?v=2.3.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.3.0';
+import { $, esc } from '../../js/ui.js?v=2.3.0';
 
 const STATE_KEY = 'qatoolkit.stats.state.v1';
 const SAVED_KEY = 'qatoolkit.stats.saved.v1';

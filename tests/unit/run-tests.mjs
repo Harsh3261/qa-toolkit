@@ -21,6 +21,7 @@ import { computeSealGroove } from '../../modules/sealgroove/math.js';
 import { computeThread } from '../../modules/threads/math.js';
 import {
   computeTruePosition, convertCoordTruePos, computeFastenerPosition, GDT_SYMBOLS,
+  computeThermalExpansion, computeSurfaceFinish, ISO_N_GRADES,
   computeSampleSizeMean, computeSampleSizeProp,
   binomialAcceptProb, lookupZ14Level2, convertUnitGroup,
 } from '../../modules/tools/math.js';
@@ -312,6 +313,40 @@ test('Sample Size, ANSI Z1.4 Level II, Binomial OC & Unit Converters', () => {
   near(len.find(x => x.id === 'mil').value, 1000, 1e-9);
   const tmp = convertUnitGroup('temp', 'c', 20);
   near(tmp.find(x => x.id === 'f').value, 68, 1e-12);
+});
+
+test('Thermal Expansion (ISO 1 20°C / 68°F) & Differential Gage Compensation', () => {
+  // 100 mm Aluminum (23.6) measured with Steel gage (11.5) at 24 °C (ΔT = +4 °C):
+  // Part growth = 23.6 * 1e-6 * 100 * 4 = 0.00944 mm = +9.44 µm
+  // Gage growth = 11.5 * 1e-6 * 100 * 4 = 0.00460 mm = +4.60 µm
+  // Diff error  = (23.6 - 11.5) * 1e-6 * 100 * 4 = +4.84 µm
+  const th = computeThermalExpansion({ length: 100, unit: 'mm', temp: 24, tempUnit: 'c', partCte: 23.6, gageCte: 11.5 });
+  near(th.deltaT, 4.0, 1e-12);
+  near(th.partGrowthUm, 9.44, 1e-9);
+  near(th.gageGrowthUm, 4.60, 1e-9);
+  near(th.diffErrorUm, 4.84, 1e-9);
+  near(th.trueAt20, 100 - 0.00484, 1e-9);
+
+  // At exactly 68 °F (20 °C), expansion must be exactly 0
+  const thRef = computeThermalExpansion({ length: 4.0, unit: 'in', temp: 68, tempUnit: 'f', partCte: 23.6, gageCte: 11.5 });
+  near(thRef.deltaT, 0, 1e-12);
+  near(thRef.diffErrorUm, 0, 1e-12);
+  near(thRef.trueAt20, 4.0, 1e-12);
+});
+
+test('Surface Finish (ISO 1302 N-Grades & Exact Ra µm ↔ µin)', () => {
+  assert.equal(ISO_N_GRADES.length, 12);
+  const sf = computeSurfaceFinish({ inputScale: 'ra_um', value: 1.6 });
+  near(sf.raUm, 1.6, 1e-12);
+  near(sf.raUin, 1.6 * (1000 / 25.4), 1e-9); // ~62.9921 µin
+  assert.equal(sf.nearestGrade.grade, 'N7');
+  assert.equal(sf.meetsGrade.grade, 'N7');
+  near(sf.rqUm, 1.6 * Math.PI / (2 * Math.SQRT2), 1e-9);
+
+  // Inverse round-trip from µin
+  const sfInv = computeSurfaceFinish({ inputScale: 'ra_uin', value: 32 });
+  near(sfInv.raUm, 32 * 0.0254, 1e-9); // 0.8128 µm
+  assert.equal(sfInv.nearestGrade.grade, 'N6');
 });
 
 console.log(`\nALL ${passed} KNOWN-ANSWER UNIT TESTS PASSED.`);

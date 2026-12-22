@@ -4,9 +4,9 @@ import {
   SHAFT_DEVIATIONS_UM,
   PREFERRED_FITS,
   computeIsoFit,
-} from './math.js?v=2.2.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.2.0';
-import { $, esc } from '../../js/ui.js?v=2.2.0';
+} from './math.js?v=2.3.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.3.0';
+import { $, esc } from '../../js/ui.js?v=2.3.0';
 
 const KEY = 'qatoolkit.isofits.v1';
 

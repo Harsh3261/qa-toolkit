@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/app.css?v=2.2.0">
+<link rel="stylesheet" href="css/app.css?v=2.3.0">
 </head>
 <body>
 <div id="app">
@@ -25,13 +25,13 @@
         <img src="icon.svg" alt="" class="logo" width="26" height="26">
         <div class="brand-txt">
           <span class="brand-name">QA Toolkit</span>
-          <span class="brand-ver" id="sbVer">v2.2.0</span>
+          <span class="brand-ver" id="sbVer">v2.3.0</span>
         </div>
       </a>
       <button type="button" class="sb-close" id="btnCloseSb" aria-label="Close navigation">✕</button>
     </div>
     <div class="sb-search-wrap">
-      <input type="search" id="sbSearch" class="sb-search" placeholder="Filter tools…" aria-label="Filter tools">
+      <input type="search" id="sbSearch" class="sb-search" placeholder="Filter tools… (⌘K)" aria-label="Filter tools">
     </div>
     <nav class="sb-nav" id="sbNav"></nav>
   </aside>
@@ -42,10 +42,14 @@
         <button type="button" class="menu-btn" id="btnMenu" aria-label="Open navigation">☰</button>
         <div class="crumb-wrap">
           <span class="crumb-title" id="crumbTitle">Home Dashboard</span>
-          <span class="crumb-cat" id="crumbCat">/ 9 Tools Ready</span>
+          <span class="crumb-cat" id="crumbCat">/ 10 Tools Ready</span>
         </div>
       </div>
       <div class="top-right">
+        <button type="button" class="kbd-btn" id="btnCmdOpen" title="Quick Jump (Ctrl+K / ⌘K)" aria-label="Quick Jump">
+          <span>Jump</span><span class="kbd-tag">⌘K</span>
+        </button>
+        <button type="button" class="btn sm" id="btnCopySummary" hidden title="Copy audit-ready summary to clipboard">Copy</button>
         <div class="unit-seg" id="globalUnitSeg" role="group" aria-label="Dimensional unit system">
           <button type="button" class="u-btn" data-gunit="mm" aria-pressed="true">mm</button>
           <button type="button" class="u-btn" data-gunit="in" aria-pressed="false">in</button>
@@ -58,13 +62,25 @@
 
     <footer class="app-footer">
       <span>© 2026 Harsh Patel · All rights reserved · Runs 100% on your device</span>
-      <span class="ver" id="appVer">Version 2.2.0</span>
+      <span class="ver" id="appVer">Version 2.3.0</span>
     </footer>
+  </div>
+</div>
+
+<div class="mobile-verdict-bar" id="mobileVerdictBar" hidden role="button" tabindex="0" aria-label="Jump to live verdict"></div>
+
+<div class="cmd-backdrop" id="cmdBackdrop" hidden>
+  <div class="cmd-modal" role="dialog" aria-modal="true" aria-label="Quick Jump to Tool">
+    <div class="cmd-head">
+      <input type="search" id="cmdInput" class="cmd-input" placeholder="Jump to any tool (e.g. GD&amp;T, Thermal, Surface, Torque, Cpk)…" autocomplete="off">
+      <span class="kbd-tag">ESC</span>
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="js/app.js?v=2.2.0"></script>
+<script type="module" src="js/app.js?v=2.3.0"></script>
 </body>
 </html>

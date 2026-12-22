@@ -1,12 +1,12 @@
-// Modular Registry — single source of truth for all QA Toolkit v2.2.0 modules.
+// Modular Registry — single source of truth for all QA Toolkit v2.3.0 modules.
 
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 
 export const CATEGORIES = [
   { id: 'metrology',   label: 'Metrology & Dimensional' },
   { id: 'statistics',  label: 'Statistics & SPC' },
   { id: 'engineering', label: 'Engineering Standards' },
-  { id: 'reference',   label: 'GD&T & Tool Advisor' },
+  { id: 'reference',   label: 'GD&T & Shop-Floor Helpers' },
 ];
 
 export const MODULES = [
@@ -18,7 +18,7 @@ export const MODULES = [
     shortName: 'Tolerance Stack-Up',
     tagline: '1D Worst-Case & RSS (3σ) with asymmetric tolerances, sensitivity %, and target Pass/Fail.',
     status: 'live',
-    load: () => import('../modules/stackup/view.js?v=2.2.0'),
+    load: () => import('../modules/stackup/view.js?v=2.3.0'),
   },
   {
     id: 'uncertainty',
@@ -28,7 +28,7 @@ export const MODULES = [
     shortName: 'Uncertainty (GUM)',
     tagline: 'JCGM 100:2008 Type A & B budget, Welch–Satterthwaite ν_eff, exact t-factor k, and TUR.',
     status: 'live',
-    load: () => import('../modules/uncertainty/view.js?v=2.2.0'),
+    load: () => import('../modules/uncertainty/view.js?v=2.3.0'),
   },
   {
     id: 'statistics',
@@ -38,7 +38,7 @@ export const MODULES = [
     shortName: 'SPC & Statistics',
     tagline: 'Normality, Cp/Cpk/Pp/Ppk, X̄–R / I–MR / p / c charts, t-test, ANOVA, Regression, DOE & Gage R&R.',
     status: 'live',
-    load: () => import('../modules/statistics/view.js?v=2.2.0'),
+    load: () => import('../modules/statistics/view.js?v=2.3.0'),
   },
   {
     id: 'isofits',
@@ -48,7 +48,7 @@ export const MODULES = [
     shortName: 'ISO 286 Fits',
     tagline: 'ISO 286-1/2 hole & shaft limits (0–500 mm / in), zone diagram, and part inspection check.',
     status: 'live',
-    load: () => import('../modules/isofits/view.js?v=2.2.0'),
+    load: () => import('../modules/isofits/view.js?v=2.3.0'),
   },
   {
     id: 'hardness',
@@ -56,9 +56,9 @@ export const MODULES = [
     category: 'engineering',
     name: 'Hardness Conversion',
     shortName: 'Hardness (E140)',
-    tagline: 'ASTM E140 Table 1 & 2 conversions across HRC, HV, HBW, HRB, HRA, HRN, and tensile strength.',
+    tagline: 'ASTM E140 Table 1 & 2 conversions across HRC, HV, HBW, HRB, HRA, HRN, tensile & Spec Pass/Fail.',
     status: 'live',
-    load: () => import('../modules/hardness/view.js?v=2.2.0'),
+    load: () => import('../modules/hardness/view.js?v=2.3.0'),
   },
   {
     id: 'torque',
@@ -68,7 +68,7 @@ export const MODULES = [
     shortName: 'Bolt Torque',
     tagline: 'Metric ISO 898-1 & Inch SAE/A193 forward/reverse torque, preload, and ±15% K-factor scatter.',
     status: 'live',
-    load: () => import('../modules/torque/view.js?v=2.2.0'),
+    load: () => import('../modules/torque/view.js?v=2.3.0'),
   },
   {
     id: 'sealgroove',
@@ -78,7 +78,7 @@ export const MODULES = [
     shortName: 'O-Ring Groove',
     tagline: 'AS568 & metric squeeze %, gland fill % with fluid swell, ID stretch, and cross-section SVG.',
     status: 'live',
-    load: () => import('../modules/sealgroove/view.js?v=2.2.0'),
+    load: () => import('../modules/sealgroove/view.js?v=2.3.0'),
   },
   {
     id: 'threads',
@@ -88,17 +88,27 @@ export const MODULES = [
     shortName: 'Threads & 3-Wire',
     tagline: 'ISO 68-1 & ASME B1.1 60° geometry, 3-wire MOW, pitch diameter Pass/Fail, and tap drill.',
     status: 'live',
-    load: () => import('../modules/threads/view.js?v=2.2.0'),
+    load: () => import('../modules/threads/view.js?v=2.3.0'),
+  },
+  {
+    id: 'gdt',
+    num: '09',
+    category: 'reference',
+    name: 'GD&T Suite (ASME Y14.5)',
+    shortName: 'GD&T Suite',
+    tagline: 'True Position + MMC/LMC bonus, Virtual/Resultant Condition, ±X/Y & fastener holes, all 14 symbols.',
+    status: 'live',
+    load: () => import('../modules/gdt/view.js?v=2.3.0'),
   },
   {
     id: 'tools',
-    num: '09',
+    num: '10',
     category: 'reference',
-    name: 'GD&T Suite & Tool Advisor',
-    shortName: 'GD&T & Tools',
-    tagline: 'ASME Y14.5 True Position, MMC/LMC bonus, ±X/Y & fastener holes, all 14 symbols, AQL & Tool Guide.',
+    name: 'QA Helpers, Thermal & AQL',
+    shortName: 'QA Helpers & AQL',
+    tagline: 'Thermal Expansion (20 °C), Surface Finish (Ra/Rz/N-Grade), Sample Size / Z1.4, Converters & Advisor.',
     status: 'live',
-    load: () => import('../modules/tools/view.js?v=2.2.0'),
+    load: () => import('../modules/tools/view.js?v=2.3.0'),
   },
 ];
 

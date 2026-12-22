@@ -2,7 +2,7 @@
 // Two-source verified ISO 286-1 Table 1 IT grades & ISO 286-2 verified preferred hole/shaft deviations.
 // Zero guessed numbers; supports full mm & inch (÷ 25.4) output.
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.2.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.3.0';
 
 // 13 standard ISO 286-1 diameter steps (over min, up to and including max, in mm)
 export const SIZE_BANDS = [
