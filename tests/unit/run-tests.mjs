@@ -20,7 +20,8 @@ import { computeBoltTorque } from '../../modules/torque/math.js';
 import { computeSealGroove } from '../../modules/sealgroove/math.js';
 import { computeThread } from '../../modules/threads/math.js';
 import {
-  computeTruePosition, computeSampleSizeMean, computeSampleSizeProp,
+  computeTruePosition, convertCoordTruePos, computeFastenerPosition, GDT_SYMBOLS,
+  computeSampleSizeMean, computeSampleSizeProp,
   binomialAcceptProb, lookupZ14Level2, convertUnitGroup,
 } from '../../modules/tools/math.js';
 
@@ -266,7 +267,7 @@ test('Threads & 3-Wire exact 60-degree geometry & inverse MOW', () => {
 });
 
 console.log('\n=== Module 09: GD&T, Sampling & Converters ===');
-test('GD&T True Position + MMC bonus + Virtual Condition', () => {
+test('GD&T True Position + MMC bonus + Virtual & Resultant Condition', () => {
   const tp = computeTruePosition({
     unit: 'mm', featureType: 'hole', modifier: 'MMC',
     nomX: 25, nomY: 15, measX: 25.08, measY: 15.06,
@@ -276,7 +277,24 @@ test('GD&T True Position + MMC bonus + Virtual Condition', () => {
   near(tp.bonus, 0.12, 1e-12);
   near(tp.totalAllowed, 0.32, 1e-12);
   near(tp.virtualCondition, 9.80, 1e-12);
+  near(tp.resultantCondition, 10.60, 1e-12); // LMC (10.20) + callout (0.20) + full size tol (0.20)
   assert.equal(tp.overallPass, true);
+});
+
+test('GD&T Coordinate ±X/Y ↔ True Position Ø, Fastener Holes & 14 Symbols', () => {
+  const c1 = convertCoordTruePos('coordToDia', 0.10);
+  near(c1.truePosDia, 2 * Math.SQRT2 * 0.10, 1e-12);
+  near(c1.areaGainPct, ((Math.PI / 2) - 1) * 100, 1e-9); // 57.0796...%
+
+  const c2 = convertCoordTruePos('diaToCoord', 0.282842712474619);
+  near(c2.bilateral, 0.10, 1e-9);
+
+  const fl = computeFastenerPosition({ type: 'floating', holeMmc: 10.5, fastenerMmc: 10.0 });
+  near(fl.tolEachPart, 0.5, 1e-12);
+  const fx = computeFastenerPosition({ type: 'fixed', holeMmc: 10.5, fastenerMmc: 10.0 });
+  near(fx.tolEachPart, 0.25, 1e-12);
+
+  assert.equal(GDT_SYMBOLS.length, 14);
 });
 
 test('Sample Size, ANSI Z1.4 Level II, Binomial OC & Unit Converters', () => {

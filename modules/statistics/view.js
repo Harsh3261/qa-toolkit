@@ -15,10 +15,10 @@ import {
   factorialDoe,
   computeGageRR,
   STAT_EXAMPLES,
-} from './math.js?v=2.1.0';
-import { normalPdf } from '../../js/stats-core.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { normalPdf } from '../../js/stats-core.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
 const STATE_KEY = 'qatoolkit.stats.state.v1';
 const SAVED_KEY = 'qatoolkit.stats.saved.v1';
@@ -107,7 +107,7 @@ function svgHistogram(desc, lsl = null, usl = null) {
 
   const bars = bins.map(b => {
     const x1 = sx(b.lo), x2 = sx(b.hi), y = sy(b.count);
-    return `<rect x="${(x1 + 1).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, x2 - x1 - 2).toFixed(1)}" height="${(padT + plotH - y).toFixed(1)}" fill="rgba(59,130,246,0.35)" stroke="#3b82f6" stroke-width="1"/>`;
+    return `<rect x="${(x1 + 1).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, x2 - x1 - 2).toFixed(1)}" height="${(padT + plotH - y).toFixed(1)}" fill="rgba(201,166,107,0.34)" stroke="#c9a66b" stroke-width="1"/>`;
   }).join('');
 
   let curve = '';
@@ -118,7 +118,7 @@ function svgHistogram(desc, lsl = null, usl = null) {
       const yv = stats.n * binWidth * (normalPdf((xv - stats.mean) / stats.sd) / stats.sd);
       pts.push(`${sx(xv).toFixed(1)},${sy(yv).toFixed(1)}`);
     }
-    curve = `<polyline points="${pts.join(' ')}" fill="none" stroke="#93c5fd" stroke-width="1.8"/>`;
+    curve = `<polyline points="${pts.join(' ')}" fill="none" stroke="#f0d9ae" stroke-width="1.8"/>`;
   }
 
   let specLines = '';
@@ -172,7 +172,7 @@ function svgControlChart(chart) {
   const poly = values.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
   const dots = values.map((v, i) => {
     const ooc = flags[i] && flags[i].length > 0;
-    return `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="${ooc ? 4.2 : 3}" fill="${ooc ? '#ef4444' : '#3b82f6'}" stroke="#0c0d10" stroke-width="1"/>`;
+    return `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="${ooc ? 4.2 : 3}" fill="${ooc ? '#ef4444' : '#c9a66b'}" stroke="#0c0d10" stroke-width="1"/>`;
   }).join('');
 
   const lastU = Array.isArray(ucl) ? ucl[ucl.length - 1] : ucl;
@@ -185,7 +185,7 @@ function svgControlChart(chart) {
     ${limitPath(ucl, '#ef4444')}
     ${limitPath(lcl, '#ef4444')}
     <line x1="${padL}" y1="${sy(cl).toFixed(1)}" x2="${W - padR}" y2="${sy(cl).toFixed(1)}" stroke="#10b981" stroke-width="1.3"/>
-    <polyline points="${poly}" fill="none" stroke="#60a5fa" stroke-width="1.6"/>
+    <polyline points="${poly}" fill="none" stroke="#dfc28e" stroke-width="1.6"/>
     ${dots}
     <text x="${W - padR + 4}" y="${sy(lastU).toFixed(1)}" dy="3" fill="#f87171" font-size="9.5" font-family="monospace">UCL ${f(lastU, 3)}</text>
     <text x="${W - padR + 4}" y="${sy(cl).toFixed(1)}" dy="3" fill="#34d399" font-size="9.5" font-family="monospace">CL ${f(cl, 3)}</text>
@@ -208,7 +208,7 @@ function svgRegression(reg) {
   const sy = (y) => padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
 
   const x1 = xMin, x2 = xMax;
-  const dots = reg.fitted.map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3.6" fill="#3b82f6" stroke="#0c0d10" stroke-width="1"/>`).join('');
+  const dots = reg.fitted.map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3.6" fill="#c9a66b" stroke="#0c0d10" stroke-width="1"/>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linear Regression Scatter Plot">
     <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#343b4a"/>
     <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#343b4a"/>
@@ -340,13 +340,13 @@ export function mount(root, { actionsRoot, toast }) {
             <div class="card-h"><h2>Histogram &amp; Fitted Normal Curve</h2></div>
             <div class="chart-box">${svgHistogram(res)}</div>
           </div>
-          <div class="card">
-            <div class="card-h"><h2>Hand-Checkable Formulas</h2></div>
+          <details class="formula-fold">
+            <summary>Hand-Checkable Formulas</summary>
             <div class="formulas-body">x̄ = (Σxᵢ) / n = ${f(s.mean, 6)}
 s = √[ Σ(xᵢ − x̄)² / (n − 1) ] = ${f(s.sd, 6)}
 95% CI = x̄ ± t_{0.975, ${s.n - 1}} · (s / √n)
 A²* = A² · (1 + 0.75/n + 2.25/n²) ${ad ? `= ${f(ad.A2, 4)} × ${(1 + 0.75 / s.n + 2.25 / (s.n * s.n)).toFixed(4)} = ${f(ad.A2star, 4)}` : ''}</div>
-          </div>
+          </details>
         `;
       };
       $('#descData', body).addEventListener('input', (e) => { state.descData = e.target.value; state.isExample = false; renderTabs(); persist(); computeAndShow(); });
@@ -429,15 +429,15 @@ A²* = A² · (1 + 0.75/n + 2.25/n²) ${ad ? `= ${f(ad.A2, 4)} × ${(1 + 0.75 / 
             <div class="card-h"><h2>Capability Histogram</h2><span class="hint">${esc(res.withinMethod)}</span></div>
             <div class="chart-box">${svgHistogram(desc, res.lsl, res.usl)}</div>
           </div>
-          <div class="card">
-            <div class="card-h"><h2>Hand-Checkable Formulas</h2></div>
+          <details class="formula-fold">
+            <summary>Hand-Checkable Formulas</summary>
             <div class="formulas-body">σ_within  = ${esc(res.withinMethod)} = ${f(res.sigmaWithin, 6)}
 σ_overall = s = ${f(res.sigmaOverall, 6)}
 Cp  = (USL − LSL) / (6·σ_within)  = ${f(res.cp, 4)}
 Cpk = min[(USL − x̄)/(3·σ_within), (x̄ − LSL)/(3·σ_within)] = ${f(res.cpk, 4)}
 Pp  = (USL − LSL) / (6·σ_overall) = ${f(res.pp, 4)}
 Ppk = min[(USL − x̄)/(3·σ_overall), (x̄ − LSL)/(3·σ_overall)] = ${f(res.ppk, 4)}</div>
-          </div>
+          </details>
         `;
       };
       ['capLsl', 'capUsl', 'capTarget', 'capSubN', 'capData'].forEach(id => {
@@ -524,8 +524,8 @@ Ppk = min[(USL − x̄)/(3·σ_overall), (x̄ − LSL)/(3·σ_overall)] = ${f(re
             ${res.bot ? `<div class="chart-box">${svgControlChart(res.bot)}</div>` : ''}
             ${sigItems.length ? `<div class="eval-card fail"><div class="eval-title">Out-of-Control Signal Log</div><div class="eval-msg mono">${sigItems.map(esc).join('<br>')}</div></div>` : ''}
           </div>
-          <div class="card">
-            <div class="card-h"><h2>Control Limits &amp; Formulas (AIAG)</h2></div>
+          <details class="formula-fold">
+            <summary>Control Limits &amp; Formulas (AIAG)</summary>
             <div class="formulas-body">${
               res.type === 'xbarr'
                 ? `Subgroup size n = ${res.n} (k = ${res.k} subgroups) · A₂ = ${f(res.constants.A2, 4)}, d₂ = ${f(res.constants.d2, 4)}, D₃ = ${f(res.constants.D3, 4)}, D₄ = ${f(res.constants.D4, 4)}\nX̄ Chart: CL = ${f(res.top.cl, 5)}, UCL = ${f(res.top.ucl, 5)}, LCL = ${f(res.top.lcl, 5)}\nR Chart: CL = ${f(res.bot.cl, 5)}, UCL = ${f(res.bot.ucl, 5)}, LCL = ${f(res.bot.lcl, 5)}\nEstimated σ̂ = R̄ / d₂ = ${f(res.sigmaHat, 5)}`
@@ -535,7 +535,7 @@ Ppk = min[(USL − x̄)/(3·σ_overall), (x̄ − LSL)/(3·σ_overall)] = ${f(re
                     ? `p̄ = Σd / Σn = ${res.sumD} / ${res.sumN} = ${f(res.pBar, 5)}\nUCLᵢ / LCLᵢ = p̄ ± 3·√[p̄(1 − p̄) / nᵢ] (clamped to [0, 1])`
                     : `c̄ = ${f(res.cBar, 4)} · UCL = c̄ + 3√c̄ = ${f(res.top.ucl, 4)} · LCL = max(0, c̄ − 3√c̄) = ${f(res.top.lcl, 4)}`
             }</div>
-          </div>
+          </details>
         `;
       };
       $('#spcType', body).addEventListener('change', (e) => {

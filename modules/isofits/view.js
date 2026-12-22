@@ -4,9 +4,9 @@ import {
   SHAFT_DEVIATIONS_UM,
   PREFERRED_FITS,
   computeIsoFit,
-} from './math.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
 const KEY = 'qatoolkit.isofits.v1';
 
@@ -24,8 +24,8 @@ function svgFitZone(r) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ISO 286 tolerance zone diagram">
     <line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="#676f7e" stroke-dasharray="4 3"/>
     <text x="${padL - 8}" y="${y0.toFixed(1)}" dy="3" text-anchor="end" fill="#949ba8" font-size="10" font-family="monospace">0 µm</text>
-    <rect x="120" y="${hTop.toFixed(1)}" width="120" height="${Math.max(4, hBot - hTop).toFixed(1)}" fill="rgba(59,130,246,0.28)" stroke="#3b82f6" stroke-width="1.5"/>
-    <text x="180" y="${(hTop - 4).toFixed(1)}" text-anchor="middle" fill="#93c5fd" font-size="10.5" font-family="monospace">${esc(r.holeClass)} (${r.hole.EI >= 0 ? '+' : ''}${r.hole.EI}..${r.hole.ES >= 0 ? '+' : ''}${r.hole.ES} µm)</text>
+    <rect x="120" y="${hTop.toFixed(1)}" width="120" height="${Math.max(4, hBot - hTop).toFixed(1)}" fill="rgba(201,166,107,0.28)" stroke="#c9a66b" stroke-width="1.5"/>
+    <text x="180" y="${(hTop - 4).toFixed(1)}" text-anchor="middle" fill="#dfc28e" font-size="10.5" font-family="monospace">${esc(r.holeClass)} (${r.hole.EI >= 0 ? '+' : ''}${r.hole.EI}..${r.hole.ES >= 0 ? '+' : ''}${r.hole.ES} µm)</text>
     <rect x="290" y="${sTop.toFixed(1)}" width="120" height="${Math.max(4, sBot - sTop).toFixed(1)}" fill="rgba(217,119,6,0.28)" stroke="#d97706" stroke-width="1.5"/>
     <text x="350" y="${(sTop - 4).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="monospace">${esc(r.shaftClass)} (${r.shaft.ei >= 0 ? '+' : ''}${r.shaft.ei}..${r.shaft.es >= 0 ? '+' : ''}${r.shaft.es} µm)</text>
     <text x="180" y="${H - 7}" text-anchor="middle" fill="#949ba8" font-size="10">HOLE ZONE</text>
@@ -201,14 +201,14 @@ export function mount(root, { actionsRoot, toast }) {
         </table></div>
         <div class="chart-box">${svgFitZone(r)}</div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Hand-Checkable Formulas</h2></div>
+      <details class="formula-fold">
+        <summary>Hand-Checkable Formulas</summary>
         <div class="formulas-body">Band: (${r.bandLo} mm, ${r.bandHi} mm] per ISO 286-1
 Hole ${r.holeClass}:  Min = D + EI = ${r.hole.minMm.toFixed(4)} mm (${r.hole.minIn.toFixed(5)} in),  Max = D + ES = ${r.hole.maxMm.toFixed(4)} mm (${r.hole.maxIn.toFixed(5)} in)
 Shaft ${r.shaftClass}: Min = D + ei = ${r.shaft.minMm.toFixed(4)} mm (${r.shaft.minIn.toFixed(5)} in),  Max = D + es = ${r.shaft.maxMm.toFixed(4)} mm (${r.shaft.maxIn.toFixed(5)} in)
 Min Clearance = EI − es = ${r.hole.EI} − (${r.shaft.es}) = ${r.minClearanceUm} µm (${r.minClearanceIn.toFixed(5)} in)
 Max Clearance = ES − ei = ${r.hole.ES} − (${r.shaft.ei}) = ${r.maxClearanceUm} µm (${r.maxClearanceIn.toFixed(5)} in)</div>
-      </div>
+      </details>
     `;
   }
 

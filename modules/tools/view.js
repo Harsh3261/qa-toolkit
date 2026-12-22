@@ -1,6 +1,9 @@
-// Module 09: Tool Advisor, GD&T True Position, Sample Size/AQL, & Quick Metrology Converters UI.
+// Module 09: Complete ASME Y14.5 GD&T Suite, Tool Advisor, Sample Size/Z1.4, & Quick Converters UI.
 import {
   computeTruePosition,
+  convertCoordTruePos,
+  computeFastenerPosition,
+  GDT_SYMBOLS,
   computeSampleSizeMean,
   computeSampleSizeProp,
   binomialAcceptProb,
@@ -8,29 +11,29 @@ import {
   CONVERTER_GROUPS,
   convertUnitGroup,
   TOOL_ADVISOR_ITEMS,
-} from './math.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
-const KEY = 'qatoolkit.tools.v1';
+const KEY = 'qatoolkit.tools.v2';
 
 function svgTruePos(r) {
-  const W = 260, H = 220, cx = 130, cy = 110;
+  const W = 260, H = 216, cx = 130, cy = 104;
   const maxR = Math.max(r.totalAllowed / 2, r.radialDev, 0.05) * 1.3;
-  const scale = 82 / maxR;
+  const scale = 80 / maxR;
   const tolR = (r.totalAllowed / 2) * scale;
   const callR = (r.calloutTol / 2) * scale;
   const px = cx + r.dx * scale;
   const py = cy - r.dy * scale;
 
-  return `<svg viewBox="0 0 ${W} ${H}" style="max-width:280px;margin:0 auto" role="img" aria-label="GD&T True Position Target Zone">
-    <line x1="20" y1="${cy}" x2="${W - 20}" y2="${cy}" stroke="#252a35"/>
-    <line x1="${cx}" y1="16" x2="${cx}" y2="${H - 16}" stroke="#252a35"/>
-    <circle cx="${cx}" cy="${cy}" r="${tolR.toFixed(1)}" fill="rgba(59,130,246,0.10)" stroke="#3b82f6" stroke-width="1.5"/>
-    ${r.bonus > 0 ? `<circle cx="${cx}" cy="${cy}" r="${callR.toFixed(1)}" fill="none" stroke="#676f7e" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+  return `<svg viewBox="0 0 ${W} ${H}" style="max-width:270px;margin:0 auto" role="img" aria-label="GD&T True Position Target Zone">
+    <line x1="20" y1="${cy}" x2="${W - 20}" y2="${cy}" stroke="#23252d"/>
+    <line x1="${cx}" y1="14" x2="${cx}" y2="${H - 20}" stroke="#23252d"/>
+    <circle cx="${cx}" cy="${cy}" r="${tolR.toFixed(1)}" fill="rgba(201,166,107,0.12)" stroke="#c9a66b" stroke-width="1.5"/>
+    ${r.bonus > 0 ? `<circle cx="${cx}" cy="${cy}" r="${callR.toFixed(1)}" fill="none" stroke="#6a665f" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
     <line x1="${cx}" y1="${cy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${r.posPass ? '#10b981' : '#ef4444'}" stroke-width="1.5"/>
-    <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${r.posPass ? '#10b981' : '#ef4444'}" stroke="#0c0d10" stroke-width="1.2"/>
-    <text x="${cx}" y="${H - 4}" text-anchor="middle" fill="#949ba8" font-size="10" font-family="monospace">Allowed Ø${r.totalAllowed.toFixed(r.unit === 'in' ? 4 : 3)} · Actual Ø${r.actualTruePos.toFixed(r.unit === 'in' ? 4 : 3)}</text>
+    <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="${r.posPass ? '#10b981' : '#ef4444'}" stroke="#0a0a0c" stroke-width="1.2"/>
+    <text x="${cx}" y="${H - 4}" text-anchor="middle" fill="#9b978f" font-size="10" font-family="monospace">Allowed Ø${r.totalAllowed.toFixed(r.unit === 'in' ? 4 : 3)} · Actual Ø${r.actualTruePos.toFixed(r.unit === 'in' ? 4 : 3)}</text>
   </svg>`;
 }
 
@@ -39,12 +42,16 @@ export function mount(root, { actionsRoot, navigate }) {
   let state = (() => {
     try { return JSON.parse(localStorage.getItem(KEY) || 'null') || null; } catch { return null; }
   })() || {
-    tab: 'advisor',
+    tab: 'gdt',
+    gdtSub: 'pos', // 'pos' | 'fastener' | 'symbols'
+    gdtCat: 'All',
     gdt: {
       unit: prevUnit, featureType: 'hole', modifier: 'MMC',
       nomX: '25.000', nomY: '15.000', measX: '25.080', measY: '15.060',
       calloutTol: '0.200', sizeMin: '10.000', sizeMax: '10.200', measSize: '10.120',
     },
+    coordConv: { mode: 'coordToDia', val: '0.100' },
+    fastener: { type: 'floating', holeMmc: '10.500', fastenerMmc: '10.000' },
     samp: { conf: '0.95', sigma: '0.015', errMean: '0.005', pEst: '0.5', errProp: '0.05', lotSize: '4000', planN: '200', planAc: '10', defectPct: '2.5' },
     conv: { group: 'length', from: 'mm', value: '25.4' },
   };
@@ -56,10 +63,10 @@ export function mount(root, { actionsRoot, navigate }) {
     <div class="shell-single">
       <div class="card">
         <div class="subtabs" id="toolsTabs">
-          <button type="button" class="subtab" data-ttab="advisor">Tool Advisor (Which Tool?)</button>
-          <button type="button" class="subtab" data-ttab="gdt">GD&amp;T True Position</button>
+          <button type="button" class="subtab" data-ttab="gdt">GD&amp;T Suite (ASME Y14.5)</button>
+          <button type="button" class="subtab" data-ttab="advisor">Tool Advisor</button>
           <button type="button" class="subtab" data-ttab="sampling">Sample Size &amp; AQL</button>
-          <button type="button" class="subtab" data-ttab="conv">Quick Converters</button>
+          <button type="button" class="subtab" data-ttab="conv">Unit Converters</button>
         </div>
       </div>
       <div id="toolsBody"></div>
@@ -74,6 +81,12 @@ export function mount(root, { actionsRoot, navigate }) {
       const v = Number(state.gdt[k]);
       if (Number.isFinite(v)) state.gdt[k] = String(Number((v * fac).toFixed(dec)));
     });
+    ['holeMmc', 'fastenerMmc'].forEach(k => {
+      const v = Number(state.fastener[k]);
+      if (Number.isFinite(v)) state.fastener[k] = String(Number((v * fac).toFixed(dec)));
+    });
+    const cv = Number(state.coordConv.val);
+    if (Number.isFinite(cv)) state.coordConv.val = String(Number((cv * fac).toFixed(dec)));
     state.gdt.unit = nextUnit;
     persist();
   }
@@ -84,10 +97,219 @@ export function mount(root, { actionsRoot, navigate }) {
 
   function renderBody() {
     const body = $('#toolsBody', root);
-    if (state.tab === 'advisor') {
+
+    if (state.tab === 'gdt') {
+      const g = state.gdt;
+      const u = g.unit;
+      body.innerHTML = `
+        <div class="card" style="padding:10px 14px">
+          <div class="subtabs" id="gdtSubTabs">
+            <button type="button" class="subtab ${state.gdtSub === 'pos' ? 'active' : ''}" data-gsub="pos">True Position &amp; Bonus</button>
+            <button type="button" class="subtab ${state.gdtSub === 'fastener' ? 'active' : ''}" data-gsub="fastener">±X/Y Conv &amp; Fastener Holes</button>
+            <button type="button" class="subtab ${state.gdtSub === 'symbols' ? 'active' : ''}" data-gsub="symbols">All 14 GD&amp;T Symbols</button>
+          </div>
+        </div>
+        <div id="gdtSubBody"></div>
+      `;
+      const subBody = $('#gdtSubBody', body);
+
+      if (state.gdtSub === 'pos') {
+        subBody.innerHTML = `
+          <div class="shell" style="padding:0">
+            <div class="col-left">
+              <div class="card">
+                <div class="card-h"><h2>True Position &amp; Material Condition</h2><span class="unit-tag">${esc(u)}</span></div>
+                <div class="form-grid-2">
+                  <label class="field-box">
+                    <span>Feature Type</span>
+                    <select id="gFeat" class="select-in">
+                      <option value="hole" ${g.featureType === 'hole' ? 'selected' : ''}>Internal (Hole / Slot)</option>
+                      <option value="pin" ${g.featureType === 'pin' ? 'selected' : ''}>External (Pin / Boss)</option>
+                    </select>
+                  </label>
+                  <label class="field-box">
+                    <span>Modifier</span>
+                    <select id="gMod" class="select-in">
+                      <option value="MMC" ${g.modifier === 'MMC' ? 'selected' : ''}>Ⓜ MMC (Bonus)</option>
+                      <option value="RFS" ${g.modifier === 'RFS' ? 'selected' : ''}>RFS (No Bonus)</option>
+                      <option value="LMC" ${g.modifier === 'LMC' ? 'selected' : ''}>Ⓛ LMC (Bonus)</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-grid-2">
+                  <label class="field-box"><span>Basic X</span><input type="text" id="gNx" value="${esc(g.nomX)}"></label>
+                  <label class="field-box"><span>Basic Y</span><input type="text" id="gNy" value="${esc(g.nomY)}"></label>
+                  <label class="field-box"><span>Actual X</span><input type="text" id="gMx" value="${esc(g.measX)}"></label>
+                  <label class="field-box"><span>Actual Y</span><input type="text" id="gMy" value="${esc(g.measY)}"></label>
+                </div>
+                <div class="form-grid-2">
+                  <label class="field-box"><span>Position Ø Callout</span><input type="text" id="gTol" value="${esc(g.calloutTol)}"></label>
+                  <label class="field-box"><span>Actual Feature Size</span><input type="text" id="gMs" value="${esc(g.measSize)}"></label>
+                  <label class="field-box"><span>Size Min</span><input type="text" id="gSmin" value="${esc(g.sizeMin)}"></label>
+                  <label class="field-box"><span>Size Max</span><input type="text" id="gSmax" value="${esc(g.sizeMax)}"></label>
+                </div>
+              </div>
+            </div>
+            <div class="col-right" id="gOut"></div>
+          </div>
+        `;
+        const runGdt = () => {
+          const r = computeTruePosition({
+            unit: u, featureType: g.featureType, modifier: g.modifier,
+            nomX: Number(g.nomX), nomY: Number(g.nomY), measX: Number(g.measX), measY: Number(g.measY),
+            calloutTol: Number(g.calloutTol), sizeMin: Number(g.sizeMin), sizeMax: Number(g.sizeMax), measSize: Number(g.measSize),
+          });
+          const out = $('#gOut', subBody);
+          if (r.error) { out.innerHTML = `<div class="card"><div class="warn-banner">${esc(r.error)}</div></div>`; return; }
+          const dec = u === 'in' ? 4 : 3;
+          const modGlyph = r.modifier === 'MMC' ? ' Ⓜ' : r.modifier === 'LMC' ? ' Ⓛ' : '';
+          out.innerHTML = `
+            <div class="card">
+              <div class="card-h">
+                <h2>Inspection Verdict</h2>
+                <span class="pill ${r.overallPass ? 'pass' : 'fail'}">${r.overallPass ? 'PASS' : !r.sizeInSpec ? 'SIZE OUT OF SPEC' : 'POSITION FAIL'}</span>
+              </div>
+              <div class="fcf-frame" aria-label="Feature Control Frame">
+                <span class="fcf-cell sym">⌖</span>
+                <span class="fcf-cell">Ø${r.calloutTol.toFixed(dec)}${modGlyph}</span>
+                <span class="fcf-cell">A</span>
+                <span class="fcf-cell">B</span>
+                <span class="fcf-cell">C</span>
+              </div>
+              <div class="kpi-grid-4">
+                <div class="metric"><div class="m-label">Actual Pos</div><div class="m-val">Ø${r.actualTruePos.toFixed(dec)}</div><div class="m-sub">Δr = ${r.radialDev.toFixed(dec)}</div></div>
+                <div class="metric"><div class="m-label">Bonus Tol</div><div class="m-val">+${r.bonus.toFixed(dec)}</div><div class="m-sub">Max +${r.maxBonus.toFixed(dec)}</div></div>
+                <div class="metric"><div class="m-label">Allowed Ø</div><div class="m-val">Ø${r.totalAllowed.toFixed(dec)}</div><div class="m-sub">Margin ${r.margin >= 0 ? '+' : ''}${r.margin.toFixed(dec)}</div></div>
+                <div class="metric"><div class="m-label">Virtual / Res.</div><div class="m-val">Ø${r.virtualCondition.toFixed(dec)}</div><div class="m-sub">RC Ø${r.resultantCondition.toFixed(dec)}</div></div>
+              </div>
+              <div class="chart-box">${svgTruePos(r)}</div>
+            </div>
+            <details class="formula-fold">
+              <summary>Hand-Checkable ASME Y14.5 Formulas</summary>
+              <div class="formulas-body">ΔX = ${r.dx.toFixed(dec + 1)},  ΔY = ${r.dy.toFixed(dec + 1)}
+True Position = 2·√(ΔX² + ΔY²) = Ø${r.actualTruePos.toFixed(dec + 1)} ${u}
+Allowed = Callout (${r.calloutTol.toFixed(dec)}) + Bonus (${r.bonus.toFixed(dec)}) = Ø${r.totalAllowed.toFixed(dec)} ${u}
+Virtual Condition = Ø${r.virtualCondition.toFixed(dec)} ${u} · Resultant Condition = Ø${r.resultantCondition.toFixed(dec)} ${u}</div>
+            </details>`;
+        };
+        const map = { gNx: 'nomX', gNy: 'nomY', gMx: 'measX', gMy: 'measY', gTol: 'calloutTol', gMs: 'measSize', gSmin: 'sizeMin', gSmax: 'sizeMax' };
+        Object.entries(map).forEach(([id, k]) => $(`#${id}`, subBody).addEventListener('input', e => { g[k] = e.target.value; persist(); runGdt(); }));
+        $('#gFeat', subBody).addEventListener('change', e => { g.featureType = e.target.value; persist(); runGdt(); });
+        $('#gMod', subBody).addEventListener('change', e => { g.modifier = e.target.value; persist(); runGdt(); });
+        runGdt();
+      }
+
+      else if (state.gdtSub === 'fastener') {
+        const cc = state.coordConv;
+        const fn = state.fastener;
+        subBody.innerHTML = `
+          <div class="shell" style="padding:0">
+            <div class="col-left">
+              <div class="card">
+                <div class="card-h"><h2>Coordinate (±X / ±Y) ↔ True Position (Ø)</h2><span class="unit-tag">${esc(u)}</span></div>
+                <div class="form-grid-2">
+                  <label class="field-box">
+                    <span>Conversion Direction</span>
+                    <select id="ccMode" class="select-in">
+                      <option value="coordToDia" ${cc.mode === 'coordToDia' ? 'selected' : ''}>±Bilateral X/Y → True Position Ø</option>
+                      <option value="diaToCoord" ${cc.mode === 'diaToCoord' ? 'selected' : ''}>True Position Ø → ±Bilateral X/Y</option>
+                    </select>
+                  </label>
+                  <label class="field-box"><span>Tolerance Value (${esc(u)})</span><input type="text" id="ccVal" value="${esc(cc.val)}"></label>
+                </div>
+                <div id="ccOut"></div>
+              </div>
+            </div>
+            <div class="col-right">
+              <div class="card">
+                <div class="card-h"><h2>Floating &amp; Fixed Fastener Hole Position</h2><span class="unit-tag">Y14.5 App. B</span></div>
+                <label class="field-box">
+                  <span>Assembly Type</span>
+                  <select id="fnType" class="select-in">
+                    <option value="floating" ${fn.type === 'floating' ? 'selected' : ''}>Floating Fastener (Clearance holes both parts: T = H − F)</option>
+                    <option value="fixed" ${fn.type === 'fixed' ? 'selected' : ''}>Fixed Fastener (Tapped hole / press stud: T = (H − F)/2)</option>
+                  </select>
+                </label>
+                <div class="form-grid-2">
+                  <label class="field-box"><span>Clearance Hole MMC (H, ${esc(u)})</span><input type="text" id="fnH" value="${esc(fn.holeMmc)}"></label>
+                  <label class="field-box"><span>Fastener Max OD (F, ${esc(u)})</span><input type="text" id="fnF" value="${esc(fn.fastenerMmc)}"></label>
+                </div>
+                <div id="fnOut"></div>
+              </div>
+            </div>
+          </div>
+        `;
+        const runFast = () => {
+          const dec = u === 'in' ? 4 : 3;
+          const cr = convertCoordTruePos(cc.mode, Number(cc.val));
+          $('#ccOut', subBody).innerHTML = cr
+            ? `<div class="metric-grid">
+                <div class="metric"><div class="m-label">Bilateral ±X / ±Y</div><div class="m-val">±${cr.bilateral.toFixed(dec)} ${u}</div><div class="m-sub">Square zone</div></div>
+                <div class="metric"><div class="m-label">True Position Ø</div><div class="m-val">Ø${cr.truePosDia.toFixed(dec)} ${u}</div><div class="m-sub">+${cr.areaGainPct.toFixed(1)}% usable zone</div></div>
+              </div>`
+            : '<p class="hint">Enter a positive tolerance.</p>';
+
+          const fr = computeFastenerPosition({ type: fn.type, holeMmc: Number(fn.holeMmc), fastenerMmc: Number(fn.fastenerMmc) });
+          $('#fnOut', subBody).innerHTML = fr.error
+            ? `<div class="warn-banner">${esc(fr.error)}</div>`
+            : `<div class="driver-box">
+                <div class="driver-kicker">${fr.type === 'fixed' ? 'FIXED FASTENER — T = (H − F) / 2' : 'FLOATING FASTENER — T = H − F'}</div>
+                <div class="driver-main mono">Allowed Position Callout (each part at Ⓜ): Ø${fr.tolEachPart.toFixed(dec)} ${u}</div>
+                <div class="driver-sub">Total radial clearance (H − F) = ${fr.clearance.toFixed(dec)} ${u}.${fr.type === 'fixed' ? ' Add Ⓟ Projected Tolerance Zone for the tapped hole.' : ''}</div>
+              </div>`;
+        };
+        $('#ccMode', subBody).addEventListener('change', e => { cc.mode = e.target.value; persist(); runFast(); });
+        $('#ccVal', subBody).addEventListener('input', e => { cc.val = e.target.value; persist(); runFast(); });
+        $('#fnType', subBody).addEventListener('change', e => { fn.type = e.target.value; persist(); runFast(); });
+        $('#fnH', subBody).addEventListener('input', e => { fn.holeMmc = e.target.value; persist(); runFast(); });
+        $('#fnF', subBody).addEventListener('input', e => { fn.fastenerMmc = e.target.value; persist(); runFast(); });
+        runFast();
+      }
+
+      else {
+        const cats = ['All', 'Form', 'Profile', 'Orientation', 'Location', 'Runout'];
+        const list = state.gdtCat === 'All' ? GDT_SYMBOLS : GDT_SYMBOLS.filter(s => s.cat === state.gdtCat);
+        subBody.innerHTML = `
+          <div class="card">
+            <div class="card-h">
+              <h2>ASME Y14.5 Geometric Characteristic Symbols (${list.length})</h2>
+              <div class="chain-actions" id="gdtCatPills">
+                ${cats.map(c => `<button type="button" class="btn sm ${state.gdtCat === c ? 'primary' : ''}" data-gcat="${c}">${c}</button>`).join('')}
+              </div>
+            </div>
+            <div class="gdt-sym-grid">
+              ${list.map(s => `
+                <div class="gdt-sym-card">
+                  <div class="gdt-sym-top">
+                    <span class="gdt-glyph">${s.glyph}</span>
+                    <span class="mod-tag">${s.cat}</span>
+                  </div>
+                  <div class="gdt-name">${esc(s.name)}</div>
+                  <div class="gdt-desc"><strong>Datum:</strong> ${esc(s.datum)} · <strong>Mod:</strong> ${esc(s.mod)}</div>
+                  <div class="gdt-desc">${esc(s.inspect)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        $('#gdtCatPills', subBody).addEventListener('click', e => {
+          const b = e.target.closest('[data-gcat]');
+          if (!b) return;
+          state.gdtCat = b.dataset.gcat; persist(); renderBody();
+        });
+      }
+
+      $('#gdtSubTabs', body).addEventListener('click', e => {
+        const b = e.target.closest('[data-gsub]');
+        if (!b) return;
+        state.gdtSub = b.dataset.gsub; persist(); renderBody();
+      });
+    }
+
+    else if (state.tab === 'advisor') {
       body.innerHTML = `
         <div class="card">
-          <div class="card-h"><h2>QA &amp; Metrology Tool Selector</h2><span class="hint">Pick the problem you are solving to open the exact right tool</span></div>
+          <div class="card-h"><h2>QA &amp; Metrology Tool Selector</h2><span class="hint">Pick the problem to open the right calculator</span></div>
           <div class="advisor-grid">
             ${TOOL_ADVISOR_ITEMS.map((item, idx) => `
               <div class="advisor-card">
@@ -109,103 +331,28 @@ export function mount(root, { actionsRoot, navigate }) {
       });
     }
 
-    else if (state.tab === 'gdt') {
-      const g = state.gdt;
-      body.innerHTML = `
-        <div class="shell" style="padding:0">
-          <div class="col-left">
-            <div class="card">
-              <div class="card-h"><h2>ASME Y14.5 True Position</h2><span class="unit-tag">${esc(g.unit)}</span></div>
-              <div class="form-grid-2">
-                <label class="field-box">
-                  <span>Feature Type</span>
-                  <select id="gFeat" class="select-in">
-                    <option value="hole" ${g.featureType === 'hole' ? 'selected' : ''}>Internal Feature (Hole / Slot)</option>
-                    <option value="pin" ${g.featureType === 'pin' ? 'selected' : ''}>External Feature (Pin / Boss)</option>
-                  </select>
-                </label>
-                <label class="field-box">
-                  <span>Material Condition Modifier</span>
-                  <select id="gMod" class="select-in">
-                    <option value="MMC" ${g.modifier === 'MMC' ? 'selected' : ''}>Ⓜ MMC (Bonus Tolerance)</option>
-                    <option value="RFS" ${g.modifier === 'RFS' ? 'selected' : ''}>RFS (No Bonus)</option>
-                    <option value="LMC" ${g.modifier === 'LMC' ? 'selected' : ''}>Ⓛ LMC (Bonus Tolerance)</option>
-                  </select>
-                </label>
-              </div>
-              <div class="form-grid-2">
-                <label class="field-box"><span>Nominal Basic X</span><input type="text" id="gNx" value="${esc(g.nomX)}"></label>
-                <label class="field-box"><span>Nominal Basic Y</span><input type="text" id="gNy" value="${esc(g.nomY)}"></label>
-                <label class="field-box"><span>Measured Actual X</span><input type="text" id="gMx" value="${esc(g.measX)}"></label>
-                <label class="field-box"><span>Measured Actual Y</span><input type="text" id="gMy" value="${esc(g.measY)}"></label>
-              </div>
-              <div class="form-grid-2">
-                <label class="field-box"><span>Position Callout Ø Tol</span><input type="text" id="gTol" value="${esc(g.calloutTol)}"></label>
-                <label class="field-box"><span>Measured Feature Size</span><input type="text" id="gMs" value="${esc(g.measSize)}"></label>
-                <label class="field-box"><span>Feature Size Min</span><input type="text" id="gSmin" value="${esc(g.sizeMin)}"></label>
-                <label class="field-box"><span>Feature Size Max</span><input type="text" id="gSmax" value="${esc(g.sizeMax)}"></label>
-              </div>
-            </div>
-          </div>
-          <div class="col-right" id="gOut"></div>
-        </div>
-      `;
-      const runGdt = () => {
-        const r = computeTruePosition({
-          unit: g.unit, featureType: g.featureType, modifier: g.modifier,
-          nomX: Number(g.nomX), nomY: Number(g.nomY), measX: Number(g.measX), measY: Number(g.measY),
-          calloutTol: Number(g.calloutTol), sizeMin: Number(g.sizeMin), sizeMax: Number(g.sizeMax), measSize: Number(g.measSize),
-        });
-        const out = $('#gOut', body);
-        if (r.error) { out.innerHTML = `<div class="card"><div class="warn-banner">${esc(r.error)}</div></div>`; return; }
-        const dec = r.unit === 'in' ? 4 : 3;
-        out.innerHTML = `
-          <div class="card">
-            <div class="card-h">
-              <h2>Position Inspection Result</h2>
-              <span class="pill ${r.overallPass ? 'pass' : 'fail'}">${r.overallPass ? 'PASS' : !r.sizeInSpec ? 'SIZE OUT OF SPEC' : 'POSITION FAIL'}</span>
-            </div>
-            <div class="kpi-grid-4">
-              <div class="metric"><div class="m-label">Actual True Pos</div><div class="m-val">Ø${r.actualTruePos.toFixed(dec)}</div><div class="m-sub">Δr = ${r.radialDev.toFixed(dec)}</div></div>
-              <div class="metric"><div class="m-label">Bonus Tol</div><div class="m-val">+${r.bonus.toFixed(dec)}</div><div class="m-sub">${r.modifier} · MMC ${r.mmc.toFixed(dec)}</div></div>
-              <div class="metric"><div class="m-label">Total Allowed</div><div class="m-val">Ø${r.totalAllowed.toFixed(dec)}</div><div class="m-sub">Margin ${r.margin >= 0 ? '+' : ''}${r.margin.toFixed(dec)}</div></div>
-              <div class="metric"><div class="m-label">Virtual Cond.</div><div class="m-val">Ø${r.virtualCondition.toFixed(dec)}</div><div class="m-sub">At MMC</div></div>
-            </div>
-            <div class="chart-box">${svgTruePos(r)}</div>
-            <div class="formulas-body">ΔX = ${r.dx.toFixed(dec + 1)},  ΔY = ${r.dy.toFixed(dec + 1)}
-True Position = 2·√(ΔX² + ΔY²) = Ø${r.actualTruePos.toFixed(dec + 1)} ${r.unit}
-Allowed = Callout (${r.calloutTol.toFixed(dec)}) + Bonus (${r.bonus.toFixed(dec)}) = Ø${r.totalAllowed.toFixed(dec)} ${r.unit}</div>
-          </div>`;
-      };
-      const map = { gNx: 'nomX', gNy: 'nomY', gMx: 'measX', gMy: 'measY', gTol: 'calloutTol', gMs: 'measSize', gSmin: 'sizeMin', gSmax: 'sizeMax' };
-      Object.entries(map).forEach(([id, k]) => $(`#${id}`, body).addEventListener('input', e => { g[k] = e.target.value; persist(); runGdt(); }));
-      $('#gFeat', body).addEventListener('change', e => { g.featureType = e.target.value; persist(); runGdt(); });
-      $('#gMod', body).addEventListener('change', e => { g.modifier = e.target.value; persist(); runGdt(); });
-      runGdt();
-    }
-
     else if (state.tab === 'sampling') {
       const s = state.samp;
       body.innerHTML = `
         <div class="shell" style="padding:0">
           <div class="col-left">
             <div class="card">
-              <div class="card-h"><h2>Statistical Sample Size (Confidence Interval)</h2></div>
+              <div class="card-h"><h2>Statistical Sample Size</h2></div>
               <div class="form-grid-3">
-                <label class="field-box"><span>Confidence (e.g. 0.95)</span><input type="text" id="smConf" value="${esc(s.conf)}"></label>
-                <label class="field-box"><span>Est. Std Dev σ</span><input type="text" id="smSig" value="${esc(s.sigma)}"></label>
-                <label class="field-box"><span>Margin of Error E</span><input type="text" id="smErr" value="${esc(s.errMean)}"></label>
+                <label class="field-box"><span>Confidence</span><input type="text" id="smConf" value="${esc(s.conf)}"></label>
+                <label class="field-box"><span>Std Dev σ</span><input type="text" id="smSig" value="${esc(s.sigma)}"></label>
+                <label class="field-box"><span>Margin E</span><input type="text" id="smErr" value="${esc(s.errMean)}"></label>
               </div>
               <div class="form-grid-2">
-                <label class="field-box"><span>Expected Proportion p (0.5 worst-case)</span><input type="text" id="smP" value="${esc(s.pEst)}"></label>
-                <label class="field-box"><span>Proportion Margin E (e.g. 0.05)</span><input type="text" id="smEp" value="${esc(s.errProp)}"></label>
+                <label class="field-box"><span>Est. Proportion p</span><input type="text" id="smP" value="${esc(s.pEst)}"></label>
+                <label class="field-box"><span>Prop. Margin E</span><input type="text" id="smEp" value="${esc(s.errProp)}"></label>
               </div>
             </div>
             <div class="card">
               <div class="card-h"><h2>ANSI/ASQ Z1.4 Level II &amp; Binomial OC</h2></div>
               <div class="form-grid-2">
-                <label class="field-box"><span>Lot Size N (Z1.4 Level II)</span><input type="text" id="smLot" value="${esc(s.lotSize)}"></label>
-                <label class="field-box"><span>True Lot Defect Rate (%)</span><input type="text" id="smDef" value="${esc(s.defectPct)}"></label>
+                <label class="field-box"><span>Lot Size N</span><input type="text" id="smLot" value="${esc(s.lotSize)}"></label>
+                <label class="field-box"><span>Lot Defect Rate (%)</span><input type="text" id="smDef" value="${esc(s.defectPct)}"></label>
                 <label class="field-box"><span>Plan Sample Size n</span><input type="text" id="smPn" value="${esc(s.planN)}"></label>
                 <label class="field-box"><span>Accept Number Ac</span><input type="text" id="smAc" value="${esc(s.planAc)}"></label>
               </div>
@@ -227,18 +374,17 @@ Allowed = Callout (${r.calloutTol.toFixed(dec)}) + Bonus (${r.bonus.toFixed(dec)
         $('#smOut', body).innerHTML = `
           <div class="card">
             <div class="card-h"><h2>Sample Size Results</h2></div>
-            <div class="kpi-grid-2 metric-grid">
-              <div class="metric"><div class="m-label">Mean Sample Size</div><div class="m-val">${mRes ? mRes.n : '—'}</div><div class="m-sub">${mRes ? `n = (${mRes.z.toFixed(3)}·σ/E)² = ${mRes.nExact.toFixed(1)}` : ''}</div></div>
-              <div class="metric"><div class="m-label">Proportion Sample Size</div><div class="m-val">${pRes ? pRes.n : '—'}</div><div class="m-sub">${pRes ? `n = z²p(1−p)/E² = ${pRes.nExact.toFixed(1)}` : ''}</div></div>
+            <div class="metric-grid">
+              <div class="metric"><div class="m-label">Mean Sample Size</div><div class="m-val">${mRes ? mRes.n : '—'}</div><div class="m-sub">${mRes ? `n = (${mRes.z.toFixed(3)}·σ/E)²` : ''}</div></div>
+              <div class="metric"><div class="m-label">Proportion Sample Size</div><div class="m-val">${pRes ? pRes.n : '—'}</div><div class="m-sub">${pRes ? `n = z²p(1−p)/E²` : ''}</div></div>
             </div>
           </div>
           <div class="card">
-            <div class="card-h"><h2>ANSI/ASQ Z1.4 Level II &amp; Exact Binomial Acceptance</h2></div>
+            <div class="card-h"><h2>ANSI/ASQ Z1.4 &amp; Binomial OC</h2></div>
             <div class="metric-grid">
-              <div class="metric"><div class="m-label">Z1.4 Code / Sample</div><div class="m-val">${z14 ? `Code ${z14.code} → n = ${z14.n}` : '—'}</div><div class="m-sub">General Inspection Level II (Normal)</div></div>
-              <div class="metric"><div class="m-label">P(Accept) at ${(defP * 100).toFixed(2)}% def.</div><div class="m-val">${(pa * 100).toFixed(2)}%</div><div class="m-sub">Plan n=${pn}, Ac=${ac}, Re=${ac + 1}</div></div>
+              <div class="metric"><div class="m-label">Z1.4 Level II</div><div class="m-val">${z14 ? `Code ${z14.code} → n = ${z14.n}` : '—'}</div><div class="m-sub">Normal single sampling</div></div>
+              <div class="metric"><div class="m-label">P(Accept) at ${(defP * 100).toFixed(2)}%</div><div class="m-val">${(pa * 100).toFixed(2)}%</div><div class="m-sub">n=${pn}, Ac=${ac}, Re=${ac + 1}</div></div>
             </div>
-            <div class="formulas-body">Exact Binomial OC: P_a(p) = Σ_{k=0}^{${ac}} C(${pn}, k)·p^k·(1−p)^(${pn}−k) = ${(pa * 100).toFixed(3)}%</div>
           </div>`;
       };
       const map = { smConf: 'conf', smSig: 'sigma', smErr: 'errMean', smP: 'pEst', smEp: 'errProp', smLot: 'lotSize', smDef: 'defectPct', smPn: 'planN', smAc: 'planAc' };

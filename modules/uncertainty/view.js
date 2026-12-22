@@ -7,9 +7,9 @@ import {
   computeUncertaintyBudget,
   makeExampleBudget,
   makeBlankBudget,
-} from './math.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
-import { onUnitChange } from '../../js/units.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
+import { onUnitChange } from '../../js/units.js?v=2.2.0';
 
 const ACTIVE_KEY = 'qatoolkit.uncertainty.active.v1';
 const SAVED_KEY = 'qatoolkit.uncertainty.budgets.v1';
@@ -206,13 +206,10 @@ export function mount(root, { actionsRoot, toast }) {
           <div id="contribListU" class="contrib-list"></div>
         </div>
 
-        <div class="card formulas-card">
-          <div class="card-h">
-            <h2>Hand-Checkable GUM Formulas</h2>
-            <span class="hint">JCGM 100:2008 · float64</span>
-          </div>
+        <details class="formula-fold formulas-card">
+          <summary>Hand-Checkable GUM Formulas (JCGM 100:2008)</summary>
           <div id="formulasBodyU" class="formulas-body mono"></div>
-        </div>
+        </details>
       </section>
     </div>
 

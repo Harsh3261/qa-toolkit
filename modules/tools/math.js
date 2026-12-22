@@ -1,10 +1,10 @@
-// Module 09: QA Tool Advisor, GD&T True Position (ASME Y14.5), Sample Size / Binomial OC, & Engineering Converters.
+// Module 09: Complete ASME Y14.5 GD&T Suite, Tool Advisor, Sample Size / Z1.4 / Binomial OC, & Converters.
 // Pure IEEE-754 float64, zero DOM dependencies.
 
-import { normalInv, logGamma } from '../../js/stats-core.js?v=2.1.0';
-import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
+import { normalInv, logGamma } from '../../js/stats-core.js?v=2.2.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.2.0';
 
-// ---------- 1. GD&T TRUE POSITION & MMC/LMC BONUS (ASME Y14.5) ----------
+// ---------- 1. GD&T TRUE POSITION, MMC/LMC BONUS, VIRTUAL & RESULTANT CONDITION ----------
 export function computeTruePosition({
   unit = 'mm',
   featureType = 'hole', // 'hole' (internal) or 'pin' (external)
@@ -24,11 +24,8 @@ export function computeTruePosition({
   const radialDev = Math.hypot(dx, dy);
   const actualTruePos = 2 * radialDev;
 
-  // MMC & LMC definitions per ASME Y14.5
   const mmc = featureType === 'hole' ? sizeMin : sizeMax;
   const lmc = featureType === 'hole' ? sizeMax : sizeMin;
-
-  // Size conformance
   const sizeInSpec = measSize >= sizeMin - 1e-12 && measSize <= sizeMax + 1e-12;
 
   let bonus = 0;
@@ -37,7 +34,6 @@ export function computeTruePosition({
   } else if (modifier === 'LMC') {
     bonus = featureType === 'hole' ? Math.max(0, lmc - measSize) : Math.max(0, measSize - lmc);
   }
-  // Cap bonus at max size range if feature is in-spec
   const maxBonus = Math.abs(sizeMax - sizeMin);
   if (sizeInSpec) bonus = Math.min(bonus, maxBonus);
 
@@ -46,15 +42,69 @@ export function computeTruePosition({
   const overallPass = posPass && sizeInSpec;
   const margin = totalAllowed - actualTruePos;
 
-  // Virtual Condition (at MMC)
-  const virtualCondition = featureType === 'hole' ? mmc - calloutTol : mmc + calloutTol;
+  // Virtual Condition (worst-case mating boundary) & Resultant Condition (opposite worst-case boundary)
+  let virtualCondition, resultantCondition;
+  if (modifier === 'LMC') {
+    virtualCondition = featureType === 'hole' ? lmc + calloutTol : lmc - calloutTol;
+    resultantCondition = featureType === 'hole' ? mmc - (calloutTol + maxBonus) : mmc + (calloutTol + maxBonus);
+  } else {
+    virtualCondition = featureType === 'hole' ? mmc - calloutTol : mmc + calloutTol;
+    const bonusForRc = modifier === 'MMC' ? maxBonus : 0;
+    resultantCondition = featureType === 'hole' ? lmc + calloutTol + bonusForRc : lmc - calloutTol - bonusForRc;
+  }
 
   return {
     unit, featureType, modifier, dx, dy, radialDev, actualTruePos,
     calloutTol, mmc, lmc, measSize, sizeMin, sizeMax, sizeInSpec,
-    bonus, totalAllowed, posPass, overallPass, margin, virtualCondition,
+    bonus, maxBonus, totalAllowed, posPass, overallPass, margin,
+    virtualCondition, resultantCondition,
   };
 }
+
+// ---------- 1B. COORDINATE ±X/±Y <-> TRUE POSITION Ø CONVERTER ----------
+export function convertCoordTruePos(mode, val) {
+  if (!(val > 0)) return null;
+  const SQRT2 = Math.SQRT2;
+  if (mode === 'coordToDia') {
+    // Square zone ±t inscribed inside circular zone Ø = 2 * sqrt(2) * t
+    const dia = 2 * SQRT2 * val;
+    const sqArea = (2 * val) ** 2;
+    const circArea = Math.PI * ((dia / 2) ** 2);
+    return { bilateral: val, truePosDia: dia, areaGainPct: ((circArea - sqArea) / sqArea) * 100 };
+  }
+  // Circular zone Ø -> largest inscribed square ±t = Ø / (2 * sqrt(2))
+  const t = val / (2 * SQRT2);
+  const sqArea = (2 * t) ** 2;
+  const circArea = Math.PI * ((val / 2) ** 2);
+  return { bilateral: t, truePosDia: val, areaGainPct: ((circArea - sqArea) / sqArea) * 100 };
+}
+
+// ---------- 1C. FASTENER FLOATING & FIXED HOLE POSITION (ASME Y14.5 APPENDIX B) ----------
+export function computeFastenerPosition({ type = 'floating', holeMmc, fastenerMmc }) {
+  if (!(holeMmc > 0) || !(fastenerMmc > 0)) return { error: 'Enter positive Hole MMC and Fastener Max OD.' };
+  const clearance = holeMmc - fastenerMmc;
+  if (clearance < 0) return { error: 'Hole MMC must be larger than Fastener Max OD (interference!).' };
+  const tolEachPart = type === 'fixed' ? clearance / 2 : clearance;
+  return { type, holeMmc, fastenerMmc, clearance, tolEachPart };
+}
+
+// ---------- 1D. ALL 14 ASME Y14.5 GEOMETRIC CHARACTERISTIC SYMBOLS ----------
+export const GDT_SYMBOLS = [
+  { glyph: '⏥', name: 'Flatness',         cat: 'Form',        datum: 'Never',    mod: 'None',        inspect: 'Surface plate + dial indicator / CMM plane scan' },
+  { glyph: '⎯', name: 'Straightness',     cat: 'Form',        datum: 'Never',    mod: 'Ⓜ (axis)',   inspect: 'Straightedge, optical flat, or CMM line profile' },
+  { glyph: '○', name: 'Circularity',      cat: 'Form',        datum: 'Never',    mod: 'None',        inspect: 'Roundness tester (Talyrond) or CMM cross-section' },
+  { glyph: '⌭', name: 'Cylindricity',     cat: 'Form',        datum: 'Never',    mod: 'None',        inspect: 'Roundness + straightness helical scan / CMM' },
+  { glyph: '⌒', name: 'Profile of Line',  cat: 'Profile',     datum: 'Optional', mod: 'Ⓤ unequal',  inspect: 'Optical comparator, CMM 2D cross-section' },
+  { glyph: '⌓', name: 'Profile of Surface',cat: 'Profile',    datum: 'Optional', mod: 'Ⓤ unequal',  inspect: 'CMM 3D CAD surface scan or laser scanner' },
+  { glyph: '⊥', name: 'Perpendicularity', cat: 'Orientation', datum: 'Required', mod: 'Ⓜ / Ⓛ (FOS)',inspect: 'CMM datum plane, square + indicator, pin gage' },
+  { glyph: '∥', name: 'Parallelism',      cat: 'Orientation', datum: 'Required', mod: 'Ⓜ / Ⓛ (FOS)',inspect: 'Surface plate + height gage sweep across datum' },
+  { glyph: '∠', name: 'Angularity',       cat: 'Orientation', datum: 'Required', mod: 'Ⓜ / Ⓛ (FOS)',inspect: 'Sine bar + indicator or CMM angled datum' },
+  { glyph: '⌖', name: 'Position',         cat: 'Location',    datum: 'Required', mod: 'Ⓜ / Ⓛ / Ⓟ', inspect: 'CMM X/Y/Z basic coords or functional GO gage' },
+  { glyph: '◎', name: 'Concentricity',    cat: 'Location',    datum: 'Required', mod: 'RFS only',    inspect: 'Removed in Y14.5-2018; prefer Runout or Position' },
+  { glyph: '⌯', name: 'Symmetry',         cat: 'Location',    datum: 'Required', mod: 'RFS only',    inspect: 'Removed in Y14.5-2018; prefer Position or Profile' },
+  { glyph: '↗', name: 'Circular Runout',  cat: 'Runout',      datum: 'Required', mod: 'RFS only',    inspect: 'V-block / centers + dial indicator (1 rev per slice)' },
+  { glyph: '⌰', name: 'Total Runout',     cat: 'Runout',      datum: 'Required', mod: 'RFS only',    inspect: 'Rotate 360° while sweeping indicator full length' },
+];
 
 // ---------- 2. SAMPLE SIZE & EXACT BINOMIAL OC CURVE ----------
 export function computeSampleSizeMean({ confidence = 0.95, sigma, marginError }) {
@@ -71,7 +121,6 @@ export function computeSampleSizeProp({ confidence = 0.95, p = 0.5, marginError 
   return { z, nExact, n: Math.ceil(nExact) };
 }
 
-// Exact binomial CDF P(X <= Ac | n, p) using logGamma to avoid factorial overflow
 export function binomialAcceptProb(n, ac, p) {
   if (p <= 0) return 1;
   if (p >= 1) return ac >= n ? 1 : 0;
@@ -84,7 +133,6 @@ export function binomialAcceptProb(n, ac, p) {
   return Math.max(0, Math.min(1, sum));
 }
 
-// Verified ANSI/ASQ Z1.4 / ISO 2859-1 Table I (General Inspection Level II) -> Code Letter & Normal Sample Size
 export const Z14_LEVEL2 = [
   { min: 2,      max: 8,        code: 'A', n: 2 },
   { min: 9,      max: 15,       code: 'B', n: 3 },
@@ -183,58 +231,37 @@ export function convertUnitGroup(groupId, fromId, value) {
 export const TOOL_ADVISOR_ITEMS = [
   {
     category: 'Dimensional',
-    question: 'Will my assembly parts fit across tolerance limits?',
-    answer: 'Use Tolerance Stack-Up for Worst-Case (100% guarantee) and RSS (3σ statistical) gap limits, plus sensitivity ranking to see which part tolerance to tighten.',
+    question: 'Will assembly parts fit across tolerance limits?',
+    answer: 'Worst-Case & RSS (3σ) gap limits with asymmetric tolerances and sensitivity ranking.',
     route: 'stackup',
-    cta: 'Open Tolerance Stack-Up →',
+    cta: 'Tolerance Stack-Up →',
   },
   {
     category: 'Metrology',
-    question: 'How big is my lab/gage uncertainty vs. part tolerance (TUR)?',
-    answer: 'Use Uncertainty Budget (GUM / ISO 17025) to combine Type A repeatability with Type B resolution, cert, and thermal sources using Welch–Satterthwaite ν_eff.',
+    question: 'Is lab/gage uncertainty adequate vs. part tolerance (TUR)?',
+    answer: 'GUM / ISO 17025 Type A & B budget, Welch–Satterthwaite ν_eff, and ILAC-G8 guard-band.',
     route: 'uncertainty',
-    cta: 'Open Uncertainty Budget →',
+    cta: 'Uncertainty Budget →',
   },
   {
     category: 'GD&T',
-    question: 'Does a CMM X/Y hole location pass True Position with MMC bonus?',
-    answer: 'Use the GD&T True Position tab right here to calculate 2·√(ΔX²+ΔY²), MMC/LMC bonus tolerance, and Virtual Condition in mm or inches.',
+    question: 'Check True Position, MMC bonus, ±X/Y, or Fixed/Floating holes?',
+    answer: 'Complete ASME Y14.5 GD&T Suite with live Feature Control Frame and all 14 symbols.',
     actionTab: 'gdt',
-    cta: 'Open GD&T True Position →',
+    cta: 'Open GD&T Suite →',
   },
   {
-    category: 'SPC',
-    question: 'Is my production process stable & capable (Cp/Cpk/Pp/Ppk)?',
-    answer: 'Check stability FIRST with Control Charts (X̄–R for subgroups n=2..10, I–MR for single parts, p/c for defects), verify Normality (Anderson-Darling), then evaluate Cp/Cpk.',
+    category: 'SPC & Capability',
+    question: 'Is my process stable (X̄–R / I–MR) and capable (Cp / Cpk)?',
+    answer: 'Control charts, Anderson-Darling normality, Cp/Cpk/Pp/Ppk, ANOVA, DOE & Gage R&R.',
     route: 'statistics',
-    cta: 'Open SPC & Statistics Suite →',
+    cta: 'SPC & Statistics →',
   },
   {
-    category: 'MSA',
-    question: 'Can I trust my gage and operators before running capability?',
-    answer: 'Run a Crossed ANOVA Gage R&R study (target %GRR < 10% and ndc ≥ 5 per AIAG MSA 4th Ed.) inside the Statistics Suite.',
-    route: 'statistics',
-    cta: 'Open Gage R&R Study →',
-  },
-  {
-    category: 'Hypothesis',
-    question: 'Did Machine A vs. Machine B (or 3+ spindles) really change the mean?',
-    answer: 'Use 2-Sample Welch t-Test for 2 groups, One-Way ANOVA for 3+ groups, or Chi-Square for pass/fail defect count tables.',
-    route: 'statistics',
-    cta: 'Open Hypothesis & ANOVA →',
-  },
-  {
-    category: 'Design',
-    question: 'What hole/shaft limits should I specify for a sliding or press fit?',
-    answer: 'Use ISO 286 Fits (e.g. H7/g6 sliding, H7/k6 transition, H7/p6 press fit) with verified ISO 286-1/2 deviations in mm and inches.',
-    route: 'isofits',
-    cta: 'Open ISO 286 Fits →',
-  },
-  {
-    category: 'Materials & Fasteners',
-    question: 'Need ASTM E140 steel hardness, bolt torque, O-ring gland, or 3-wire pitch dia?',
-    answer: 'All four engineering calculators live in the sidebar with verified standard equations and instant mm ↔ inch switching.',
+    category: 'Fits & Fasteners',
+    question: 'ISO 286 limits, ASTM E140 hardness, bolt torque, O-rings, or 3-wire?',
+    answer: 'Verified ISO 286, ASTM E140, ISO 898-1/SAE J429, AS568, and 60° 3-wire tools.',
     route: 'torque',
-    cta: 'Open Bolt Torque →',
+    cta: 'Bolt Torque →',
   },
 ];

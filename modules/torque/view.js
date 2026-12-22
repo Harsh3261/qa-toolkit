@@ -6,9 +6,9 @@ import {
   SAE_GRADES,
   K_PRESETS,
   computeBoltTorque,
-} from './math.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
 const KEY = 'qatoolkit.torque.v2';
 
@@ -193,8 +193,8 @@ export function mount(root, { actionsRoot, toast }) {
           </tbody>
         </table></div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Hand-Checkable Formulas</h2></div>
+      <details class="formula-fold">
+        <summary>Hand-Checkable Formulas</summary>
         <div class="formulas-body">${r.system === 'metric'
           ? `A_s = (π/4)·(d − 0.9382·P)² = (π/4)·(${r.dMm} − 0.9382×${r.pitchOrTpi})² = ${r.areaMm2.toFixed(3)} mm²`
           : `A_t = (π/4)·(D − 0.9743/n)² = (π/4)·(${r.dIn} − 0.9743/${r.pitchOrTpi})² = ${r.areaIn2.toFixed(5)} in² (${r.areaMm2.toFixed(2)} mm²)`}
@@ -202,7 +202,7 @@ Proof Load = S_p · A_s = ${r.proofMpa.toFixed(1)} MPa × ${r.areaMm2.toFixed(2)
 ${r.mode === 'reverse'
           ? `Preload F = T / (K · d) = ${r.torqueNm.toFixed(3)} / (${r.kFactor} × ${(r.dMm / 1000).toFixed(5)}) = ${r.preloadKn.toFixed(3)} kN (${r.preloadPct.toFixed(1)}% Proof)`
           : `Preload F = ${r.preloadPct.toFixed(1)}% × Proof Load = ${r.preloadKn.toFixed(3)} kN (${r.preloadLbf.toFixed(1)} lbf)\nTorque  T = K · F · d = ${r.kFactor} × ${r.preloadN.toFixed(1)} N × ${(r.dMm / 1000).toFixed(5)} m = ${r.torqueNm.toFixed(3)} N·m (${r.torqueFtLb.toFixed(2)} ft·lb)`}</div>
-      </div>
+      </details>
     `;
   }
 

@@ -1,7 +1,7 @@
 // Module 07: O-Ring Seal Groove UI (AS568 / ISO 3601 Geometry, Volume Swell %, SVG Gland Diagram, mm/in toggle).
-import { AS568_SECTIONS, SERVICE_RULES, computeSealGroove } from './math.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+import { AS568_SECTIONS, SERVICE_RULES, computeSealGroove } from './math.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
 const KEY = 'qatoolkit.sealgroove.v1';
 
@@ -158,13 +158,13 @@ export function mount(root, { actionsRoot, toast }) {
           <div class="driver-main mono">Recommended Depth L ≈ ${r.recDepth.toFixed(dec)} ${r.unit} · Min Width G ≈ ${r.recWidth.toFixed(dec)} ${r.unit}</div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Hand-Checkable Geometry Formulas</h2></div>
+      <details class="formula-fold">
+        <summary>Hand-Checkable Geometry Formulas</summary>
         <div class="formulas-body">Squeeze %    = (W − L) / W × 100 = (${r.oringCs.toFixed(dec)} − ${r.glandDepth.toFixed(dec)}) / ${r.oringCs.toFixed(dec)} × 100 = ${r.squeezeNomPct.toFixed(2)}%
 O-Ring Area  = π·(W/2)² = ${r.oringArea.toFixed(5)} ${r.unit}²
 Groove Area  = L·G − (2 − π/2)·r² = ${r.grooveArea.toFixed(5)} ${r.unit}²
 Gland Fill % = A_oring / A_groove × 100 = ${r.glandFillPct.toFixed(2)}%${r.swellPct > 0 ? ` (Swollen +${r.swellPct}% = ${r.swollenFillPct.toFixed(2)}%)` : ''}${r.stretchPct !== null ? `\nID Stretch % = (D_groove − ID) / ID × 100 = ${r.stretchPct.toFixed(2)}%` : ''}</div>
-      </div>
+      </details>
     `;
   }
 

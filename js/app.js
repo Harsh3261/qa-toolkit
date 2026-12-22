@@ -1,9 +1,9 @@
-// QA Toolkit v2.1.0 App Shell — Collapsible Sidebar with Technical SVG Icons, Search, Global mm/in Switch, Categorized Home, PWA.
-import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.1.0';
-import { $, esc } from './ui.js?v=2.1.0';
-import { initRouter, navigate } from './router.js?v=2.1.0';
-import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.1.0';
-import { ICONS } from './icons.js?v=2.1.0';
+// QA Toolkit v2.2.0 App Shell — Collapsible Sidebar with Technical SVG Icons, Search, Global mm/in Switch, Categorized Home, PWA.
+import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.2.0';
+import { $, esc } from './ui.js?v=2.2.0';
+import { initRouter, navigate } from './router.js?v=2.2.0';
+import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.2.0';
+import { ICONS } from './icons.js?v=2.2.0';
 
 function closeDrawer() {
   $('#sidebar')?.classList.remove('open');

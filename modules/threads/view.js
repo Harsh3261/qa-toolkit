@@ -1,7 +1,7 @@
 // Module 08: Threads & 3-Wire Measurement UI (ISO 68-1 Metric & ASME B1.1 Unified 60°).
-import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.1.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
+import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.2.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
 
 const KEY = 'qatoolkit.threads.v1';
 
@@ -133,15 +133,15 @@ export function mount(root, { actionsRoot, toast }) {
             : `<div class="eval-msg">Enter a micrometer reading over wires (M) on the left to back-calculate actual Pitch Diameter E.</div>`}
         </div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2>Hand-Checkable 60° Formulas</h2></div>
+      <details class="formula-fold">
+        <summary>Hand-Checkable 60° Formulas</summary>
         <div class="formulas-body">H = (√3/2)·P = ${r.H.toFixed(dec + 2)} ${r.unit}
 Basic Pitch Dia E  = D − 0.64951905·P = ${r.basicPitchDia.toFixed(dec + 2)} ${r.unit}
 Basic Minor Dia D₁ = D − 1.08253175·P = ${r.basicMinorInt.toFixed(dec + 2)} ${r.unit}
 Best Wire W_best   = P / √3 = 0.57735027·P = ${r.bestWire.toFixed(dec + 2)} ${r.unit}
 MOW (60° basic)    = E + 3·W − 0.86602540·P${r.applyLeadCorrection ? ` + ${r.leadCorr.toFixed(dec + 2)} (lead)` : ''} = ${r.mowBasic.toFixed(dec + 2)} ${r.unit}
 Tap Drill (${r.tapEngagementPct}%)    = D − (${r.tapEngagementPct}/100)·1.299038·P = ${r.tapDrill.toFixed(dec + 1)} ${r.unit}</div>
-      </div>
+      </details>
     `;
   }
 

@@ -1,7 +1,7 @@
 // Module 08: Threads & 3-Wire Measurement Pure Math Engine (ISO 68-1 Metric & ASME B1.1 Unified 60°).
 // Exact analytical 60-degree thread profile, 3-wire MOW, best wire size, lead-angle correction, and tap drill size.
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.2.0';
 
 const SQRT3 = Math.sqrt(3);
 const H_COEF = SQRT3 / 2;            // 0.8660254037844386

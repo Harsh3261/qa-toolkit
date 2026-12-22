@@ -8,9 +8,9 @@ import {
   computeStackup,
   makeExampleChain,
   makeBlankChain,
-} from './math.js?v=2.1.0';
-import { $, esc } from '../../js/ui.js?v=2.1.0';
-import { onUnitChange, setGlobalUnit } from '../../js/units.js?v=2.1.0';
+} from './math.js?v=2.2.0';
+import { $, esc } from '../../js/ui.js?v=2.2.0';
+import { onUnitChange, setGlobalUnit } from '../../js/units.js?v=2.2.0';
 
 const ACTIVE_KEY = 'qatoolkit.stackup.active.v1';
 const SAVED_KEY = 'qatoolkit.stackup.chains.v1';
@@ -199,7 +199,7 @@ export function mount(root, { actionsRoot, toast }) {
         </div>
 
         <div class="card formula-card">
-          <details open>
+          <details>
             <summary class="card-h formula-sum">
               <h2>Formulas &amp; Hand-Check Math</h2>
               <span class="hint">Pure float64 · no intermediate rounding</span>

@@ -2,7 +2,7 @@
 // Exact geometry formulas for squeeze %, gland fill % (with corner radius), and ID stretch %.
 // Guidelines from Parker O-Ring Handbook (ORD 5700).
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.2.0';
 
 // Two-source verified AS568 standard cross-sections (inches & mm)
 export const AS568_SECTIONS = [
