@@ -1,7 +1,7 @@
 // Module 06: Bolt Torque & Preload Pure Math Engine (ISO 898-1 / ISO 3506 Metric & SAE J429 / ASTM A193 Imperial).
 // Supports Coarse + Fine (UNC/UNF), Forward (Preload% -> Torque) & Reverse (Torque -> Preload%), and ±15% K-scatter band.
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.3.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.3.1';
 
 export const N_TO_LBF = 0.2248089431;
 export const NM_TO_FTLB = 0.7375621493;

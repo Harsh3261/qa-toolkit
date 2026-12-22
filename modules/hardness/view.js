@@ -1,6 +1,6 @@
 // Module 05: ASTM E140 Hardness Conversion UI (Non-Austenitic Steels).
-import { convertHardness, E140_TABLE1 } from './math.js?v=2.3.0';
-import { $, esc } from '../../js/ui.js?v=2.3.0';
+import { convertHardness, E140_TABLE1 } from './math.js?v=2.3.1';
+import { $, esc } from '../../js/ui.js?v=2.3.1';
 
 const KEY = 'qatoolkit.hardness.v1';
 

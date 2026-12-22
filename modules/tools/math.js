@@ -1,8 +1,8 @@
 // Module 09: Complete ASME Y14.5 GD&T Suite, Tool Advisor, Sample Size / Z1.4 / Binomial OC, & Converters.
 // Pure IEEE-754 float64, zero DOM dependencies.
 
-import { normalInv, logGamma } from '../../js/stats-core.js?v=2.3.0';
-import { MM_PER_INCH } from '../../js/units.js?v=2.3.0';
+import { normalInv, logGamma } from '../../js/stats-core.js?v=2.3.1';
+import { MM_PER_INCH } from '../../js/units.js?v=2.3.1';
 
 // ---------- 1. GD&T TRUE POSITION, MMC/LMC BONUS, VIRTUAL & RESULTANT CONDITION ----------
 export function computeTruePosition({

@@ -1,10 +1,10 @@
-// QA Toolkit v2.3.0 App Shell — Sidebar, Recent Tools, Cmd+K Quick Jump, 1-Tap Copy Summary,
+// QA Toolkit v2.3.1 App Shell — Sidebar, Recent Tools, Cmd+K Quick Jump, 1-Tap Copy Summary,
 // Sticky Mobile Verdict Bar, Global mm/in Switch, Categorized Home, Offline PWA.
-import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.3.0';
-import { $, esc, toast } from './ui.js?v=2.3.0';
-import { initRouter, navigate } from './router.js?v=2.3.0';
-import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.3.0';
-import { ICONS } from './icons.js?v=2.3.0';
+import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.3.1';
+import { $, esc, toast } from './ui.js?v=2.3.1';
+import { initRouter, navigate } from './router.js?v=2.3.1';
+import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.3.1';
+import { ICONS } from './icons.js?v=2.3.1';
 
 const RECENT_KEY = 'qatoolkit.recent.v1';
 
@@ -91,7 +91,10 @@ function renderHome(root) {
       <section class="home-hero">
         <div class="hero-copy">
           <div class="hero-kicker">CLIENT-SIDE · ZERO ACCOUNTS · METRIC &amp; IMPERIAL · OFFLINE PWA</div>
-          <h1>QA Toolkit</h1>
+          <div class="hero-title-row">
+            <img src="icon.svg?v=2.3.1" alt="" class="hero-crest" width="52" height="52">
+            <h1><span class="brand-qa">QA</span> Toolkit</h1>
+          </div>
           <p class="hero-sub">Precision metrology, Minitab-class SPC &amp; statistics, ASME Y14.5 GD&amp;T, and verified engineering standard calculators. Full float64 accuracy, hand-checkable formulas, saved privately on your device.</p>
         </div>
         <div class="hero-actions">
@@ -270,7 +273,7 @@ function syncGlobalUnitButtons(u) {
 function boot() {
   $('#appVer').textContent = `Version ${APP_VERSION}`;
   const sbVer = $('#sbVer');
-  if (sbVer) sbVer.textContent = `v${APP_VERSION}`;
+  if (sbVer) sbVer.textContent = `PRECISION SUITE · v${APP_VERSION}`;
 
   let currentId = 'home';
   let currentMod = null;
@@ -290,7 +293,7 @@ function boot() {
       renderSidebar(id, searchIn?.value || '');
       $('#crumbTitle').textContent = mod ? mod.name : 'Home Dashboard';
       const cat = mod ? CATEGORIES.find(c => c.id === mod.category) : null;
-      $('#crumbCat').textContent = cat ? `/ ${cat.label}` : `/ ${MODULES.length} Tools Ready`;
+      $('#crumbCat').textContent = cat ? cat.label : `${MODULES.length} Tools Ready`;
       if (copyBtn) copyBtn.hidden = !mod;
       setTimeout(() => updateMobileVerdictBar(id), 40);
     },

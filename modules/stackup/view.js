@@ -8,9 +8,9 @@ import {
   computeStackup,
   makeExampleChain,
   makeBlankChain,
-} from './math.js?v=2.3.0';
-import { $, esc } from '../../js/ui.js?v=2.3.0';
-import { onUnitChange, setGlobalUnit } from '../../js/units.js?v=2.3.0';
+} from './math.js?v=2.3.1';
+import { $, esc } from '../../js/ui.js?v=2.3.1';
+import { onUnitChange, setGlobalUnit } from '../../js/units.js?v=2.3.1';
 
 const ACTIVE_KEY = 'qatoolkit.stackup.active.v1';
 const SAVED_KEY = 'qatoolkit.stackup.chains.v1';

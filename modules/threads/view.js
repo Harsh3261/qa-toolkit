@@ -1,7 +1,7 @@
 // Module 08: Threads & 3-Wire Measurement UI (ISO 68-1 Metric & ASME B1.1 Unified 60°).
-import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.3.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.3.0';
-import { $, esc } from '../../js/ui.js?v=2.3.0';
+import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.3.1';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.3.1';
+import { $, esc } from '../../js/ui.js?v=2.3.1';
 
 const KEY = 'qatoolkit.threads.v1';
 

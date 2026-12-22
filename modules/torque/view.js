@@ -6,9 +6,9 @@ import {
   SAE_GRADES,
   K_PRESETS,
   computeBoltTorque,
-} from './math.js?v=2.3.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.3.0';
-import { $, esc } from '../../js/ui.js?v=2.3.0';
+} from './math.js?v=2.3.1';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.3.1';
+import { $, esc } from '../../js/ui.js?v=2.3.1';
 
 const KEY = 'qatoolkit.torque.v2';
 

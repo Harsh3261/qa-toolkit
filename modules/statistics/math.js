@@ -14,7 +14,7 @@ import {
   andersonDarlingTest,
   getSpcConstants,
   parseNumberList,
-} from '../../js/stats-core.js?v=2.3.0';
+} from '../../js/stats-core.js?v=2.3.1';
 
 export { parseNumberList };
 
