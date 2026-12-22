@@ -1,7 +1,7 @@
 // Module 08: Threads & 3-Wire Measurement UI (ISO 68-1 Metric & ASME B1.1 Unified 60°).
-import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.0.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.0.0';
-import { $, esc } from '../../js/ui.js?v=2.0.0';
+import { METRIC_THREADS, UNIFIED_THREADS, computeThread } from './math.js?v=2.1.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.1.0';
+import { $, esc } from '../../js/ui.js?v=2.1.0';
 
 const KEY = 'qatoolkit.threads.v1';
 
@@ -15,6 +15,8 @@ export function mount(root, { actionsRoot, toast }) {
     pitchOrTpi: initSys === 'metric' ? '1.5' : '13',
     wireDia: '',
     measuredM: '',
+    pdMin: '',
+    pdMax: '',
     tapPct: '75',
     leadCorr: false,
   };
@@ -38,7 +40,7 @@ export function mount(root, { actionsRoot, toast }) {
             </div>
           </div>
           <label class="field-box">
-            <span>Standard Thread Preset</span>
+            <span>Standard Thread Preset (Coarse &amp; Fine)</span>
             <select id="thPreset" class="select-in"></select>
           </label>
           <div class="form-grid-2">
@@ -48,6 +50,10 @@ export function mount(root, { actionsRoot, toast }) {
           <div class="form-grid-2">
             <label class="field-box"><span>Certified Wire Size W (blank = best wire)</span><input type="text" inputmode="decimal" id="thW" value="${esc(state.wireDia)}" placeholder="Auto best wire"></label>
             <label class="field-box"><span>Measured Over Wires M (optional)</span><input type="text" inputmode="decimal" id="thM" value="${esc(state.measuredM)}" placeholder="Micrometer reading"></label>
+          </div>
+          <div class="form-grid-2">
+            <label class="field-box"><span>Drawing Pitch Dia Min (optional)</span><input type="text" inputmode="decimal" id="thPdMin" value="${esc(state.pdMin || '')}" placeholder="Print PD min"></label>
+            <label class="field-box"><span>Drawing Pitch Dia Max (optional)</span><input type="text" inputmode="decimal" id="thPdMax" value="${esc(state.pdMax || '')}" placeholder="Print PD max"></label>
           </div>
           <div class="form-grid-2">
             <label class="field-box"><span>Tap Drill % Engagement (50–100%)</span><input type="text" inputmode="decimal" id="thTap" value="${esc(state.tapPct)}"></label>
@@ -67,11 +73,13 @@ export function mount(root, { actionsRoot, toast }) {
     $('#thDLbl', root).textContent = isM ? 'Major Diameter D (mm)' : 'Major Diameter D (in)';
     $('#thPLbl', root).textContent = isM ? 'Pitch P (mm)' : 'Threads per Inch (TPI)';
     const list = isM ? METRIC_THREADS : UNIFIED_THREADS;
-    $('#thPreset', root).innerHTML = `<option value="">Custom Thread</option>` + list.map(t => `<option value="${t.id}">${esc(t.id)}</option>`).join('');
+    $('#thPreset', root).innerHTML = `<option value="">Custom Thread</option>` + list.map(t => `<option value="${esc(t.id)}">${esc(t.id)}</option>`).join('');
     $('#thD', root).value = state.majorDia;
     $('#thP', root).value = state.pitchOrTpi;
     $('#thW', root).value = state.wireDia;
     $('#thM', root).value = state.measuredM;
+    $('#thPdMin', root).value = state.pdMin || '';
+    $('#thPdMax', root).value = state.pdMax || '';
     $('#thTap', root).value = state.tapPct;
     $('#thLead', root).checked = !!state.leadCorr;
   }
@@ -92,6 +100,16 @@ export function mount(root, { actionsRoot, toast }) {
     const dec = r.unit === 'in' ? 4 : 3;
     const altDec = r.altUnit === 'in' ? 4 : 3;
 
+    const pMin = state.pdMin !== '' && state.pdMin !== undefined ? Number(state.pdMin) : NaN;
+    const pMax = state.pdMax !== '' && state.pdMax !== undefined ? Number(state.pdMax) : NaN;
+    let pdCheckHtml = '';
+    if (r.measuredPitchDia !== null && (Number.isFinite(pMin) || Number.isFinite(pMax))) {
+      const okMin = !Number.isFinite(pMin) || r.measuredPitchDia >= pMin - 1e-9;
+      const okMax = !Number.isFinite(pMax) || r.measuredPitchDia <= pMax + 1e-9;
+      const ok = okMin && okMax;
+      pdCheckHtml = `<div class="eval-msg" style="margin-top:4px"><span class="pill ${ok ? 'pass' : 'fail'}">${ok ? 'PITCH DIA PASS' : 'PITCH DIA OUT OF SPEC'}</span></div>`;
+    }
+
     out.innerHTML = `
       <div class="card">
         <div class="card-h">
@@ -111,7 +129,7 @@ export function mount(root, { actionsRoot, toast }) {
           </div>
           <div class="eval-range mono">Nominal MOW = ${r.mowBasic.toFixed(dec + 1)} ${r.unit} (${r.mowBasicAlt.toFixed(altDec + 1)} ${r.altUnit})</div>
           ${r.measuredPitchDia !== null
-            ? `<div class="eval-msg mono">From M = ${r.measuredM.toFixed(dec + 1)} → <strong>Actual Pitch Dia E = ${r.measuredPitchDia.toFixed(dec + 1)} ${r.unit}</strong> (Δ = ${r.pitchDiff >= 0 ? '+' : ''}${r.pitchDiff.toFixed(dec + 1)} vs basic)</div>`
+            ? `<div class="eval-msg mono">From M = ${r.measuredM.toFixed(dec + 1)} → <strong>Actual Pitch Dia E = ${r.measuredPitchDia.toFixed(dec + 1)} ${r.unit}</strong> (Δ = ${r.pitchDiff >= 0 ? '+' : ''}${r.pitchDiff.toFixed(dec + 1)} vs basic)</div>${pdCheckHtml}`
             : `<div class="eval-msg">Enter a micrometer reading over wires (M) on the left to back-calculate actual Pitch Diameter E.</div>`}
         </div>
       </div>
@@ -146,7 +164,7 @@ Tap Drill (${r.tapEngagementPct}%)    = D − (${r.tapEngagementPct}/100)·1.299
     state.wireDia = ''; state.measuredM = '';
     persist(); populate(); render();
   });
-  const bind = { thD: 'majorDia', thP: 'pitchOrTpi', thW: 'wireDia', thM: 'measuredM', thTap: 'tapPct' };
+  const bind = { thD: 'majorDia', thP: 'pitchOrTpi', thW: 'wireDia', thM: 'measuredM', thPdMin: 'pdMin', thPdMax: 'pdMax', thTap: 'tapPct' };
   Object.entries(bind).forEach(([id, key]) => {
     $(`#${id}`, root).addEventListener('input', e => { state[key] = e.target.value; persist(); render(); });
   });

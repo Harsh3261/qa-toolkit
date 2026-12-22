@@ -1,7 +1,7 @@
 // Module 08: Threads & 3-Wire Measurement Pure Math Engine (ISO 68-1 Metric & ASME B1.1 Unified 60°).
 // Exact analytical 60-degree thread profile, 3-wire MOW, best wire size, lead-angle correction, and tap drill size.
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.0.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
 
 const SQRT3 = Math.sqrt(3);
 const H_COEF = SQRT3 / 2;            // 0.8660254037844386
@@ -10,16 +10,22 @@ const MINOR_COEF = (5 * SQRT3) / 8;  // 1.0825317547305482  (5/4 * H, internal m
 const BEST_WIRE_COEF = 1 / SQRT3;    // 0.5773502691896257  (P / (2 cos 30°))
 
 export const METRIC_THREADS = [
-  { id: 'M3x0.5',   d: 3,  p: 0.5 },
-  { id: 'M4x0.7',   d: 4,  p: 0.7 },
-  { id: 'M5x0.8',   d: 5,  p: 0.8 },
-  { id: 'M6x1.0',   d: 6,  p: 1.0 },
-  { id: 'M8x1.25',  d: 8,  p: 1.25 },
-  { id: 'M10x1.5',  d: 10, p: 1.5 },
-  { id: 'M12x1.75', d: 12, p: 1.75 },
-  { id: 'M16x2.0',  d: 16, p: 2.0 },
-  { id: 'M20x2.5',  d: 20, p: 2.5 },
-  { id: 'M24x3.0',  d: 24, p: 3.0 },
+  { id: 'M3×0.5 (Coarse)',   d: 3,  p: 0.5 },
+  { id: 'M4×0.7 (Coarse)',   d: 4,  p: 0.7 },
+  { id: 'M5×0.8 (Coarse)',   d: 5,  p: 0.8 },
+  { id: 'M6×1.0 (Coarse)',   d: 6,  p: 1.0 },
+  { id: 'M8×1.25 (Coarse)',  d: 8,  p: 1.25 },
+  { id: 'M8×1.0 (Fine)',     d: 8,  p: 1.0 },
+  { id: 'M10×1.5 (Coarse)',  d: 10, p: 1.5 },
+  { id: 'M10×1.25 (Fine)',   d: 10, p: 1.25 },
+  { id: 'M12×1.75 (Coarse)', d: 12, p: 1.75 },
+  { id: 'M12×1.5 (Fine)',    d: 12, p: 1.5 },
+  { id: 'M12×1.25 (Fine)',   d: 12, p: 1.25 },
+  { id: 'M16×2.0 (Coarse)',  d: 16, p: 2.0 },
+  { id: 'M16×1.5 (Fine)',    d: 16, p: 1.5 },
+  { id: 'M20×2.5 (Coarse)',  d: 20, p: 2.5 },
+  { id: 'M20×1.5 (Fine)',    d: 20, p: 1.5 },
+  { id: 'M24×3.0 (Coarse)',  d: 24, p: 3.0 },
 ];
 
 export const UNIFIED_THREADS = [

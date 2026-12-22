@@ -4,9 +4,9 @@ import {
   SHAFT_DEVIATIONS_UM,
   PREFERRED_FITS,
   computeIsoFit,
-} from './math.js?v=2.0.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.0.0';
-import { $, esc } from '../../js/ui.js?v=2.0.0';
+} from './math.js?v=2.1.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.1.0';
+import { $, esc } from '../../js/ui.js?v=2.1.0';
 
 const KEY = 'qatoolkit.isofits.v1';
 
@@ -84,6 +84,22 @@ export function mount(root, { actionsRoot, toast }) {
           </div>
           <p class="hint">Switch <strong>mm | in</strong> in the top bar at any time to enter or inspect dimensions in inches (exact 25.4 mm/in).</p>
         </div>
+        <div class="card">
+          <div class="card-h">
+            <h2>Part Inspection Check (Optional)</h2>
+            <span class="hint">Verify measured hole &amp; shaft</span>
+          </div>
+          <div class="form-grid-2">
+            <label class="field-box">
+              <span>Measured Hole (<em id="isoUnitLbl2">mm</em>)</span>
+              <input type="text" inputmode="decimal" id="isoMeasH" value="${esc(state.measH || '')}" placeholder="e.g. 25.012">
+            </label>
+            <label class="field-box">
+              <span>Measured Shaft (<em id="isoUnitLbl3">mm</em>)</span>
+              <input type="text" inputmode="decimal" id="isoMeasS" value="${esc(state.measS || '')}" placeholder="e.g. 24.988">
+            </label>
+          </div>
+        </div>
       </section>
       <section class="col-right" id="isoOut"></section>
     </div>
@@ -94,6 +110,8 @@ export function mount(root, { actionsRoot, toast }) {
   function render() {
     const unit = getGlobalUnit();
     $('#isoUnitLbl', root).textContent = unit;
+    $('#isoUnitLbl2', root).textContent = unit;
+    $('#isoUnitLbl3', root).textContent = unit;
     $('#isoExBadge', root).hidden = !state.isExample;
     const presetVal = `${state.holeClass}/${state.shaftClass}`;
     $('#isoPreset', root).value = PREFERRED_FITS.some(p => p.id === presetVal) ? presetVal : '';
@@ -115,12 +133,36 @@ export function mount(root, { actionsRoot, toast }) {
       return `${v >= 0 ? '+' : ''}${v.toFixed(dec)} ${unit}`;
     };
 
+    // Optional measured part inspection check
+    let inspectHtml = '';
+    const mHVal = state.measH !== undefined && state.measH !== '' ? Number(state.measH) : NaN;
+    const mSVal = state.measS !== undefined && state.measS !== '' ? Number(state.measS) : NaN;
+    if (Number.isFinite(mHVal) || Number.isFinite(mSVal)) {
+      const hMm = unit === 'in' ? mHVal * MM_PER_INCH : mHVal;
+      const sMm = unit === 'in' ? mSVal * MM_PER_INCH : mSVal;
+      const hOk = !Number.isFinite(hMm) || (hMm >= r.hole.minMm - 1e-9 && hMm <= r.hole.maxMm + 1e-9);
+      const sOk = !Number.isFinite(sMm) || (sMm >= r.shaft.minMm - 1e-9 && sMm <= r.shaft.maxMm + 1e-9);
+      const bothOk = hOk && sOk;
+      const clrLine = Number.isFinite(hMm) && Number.isFinite(sMm)
+        ? `Actual Clearance = ${fmtSign(hMm - sMm)} (${((hMm - sMm) * 1000).toFixed(1)} µm)`
+        : '';
+      inspectHtml = `
+        <div class="eval-card ${bothOk ? 'pass' : 'fail'}">
+          <div class="eval-head">
+            <div><div class="eval-title">Measured Part Inspection</div><div class="eval-sub">AGAINST ${esc(r.holeClass)} / ${esc(r.shaftClass)} LIMITS</div></div>
+            <span class="pill ${bothOk ? 'pass' : 'fail'}">${bothOk ? 'IN SPEC' : 'OUT OF SPEC'}</span>
+          </div>
+          <div class="eval-msg mono">${Number.isFinite(hMm) ? `Hole: ${hOk ? 'PASS' : 'FAIL'} (${fmtMain(hMm)})` : ''}${Number.isFinite(hMm) && Number.isFinite(sMm) ? ' · ' : ''}${Number.isFinite(sMm) ? `Shaft: ${sOk ? 'PASS' : 'FAIL'} (${fmtMain(sMm)})` : ''}${clrLine ? `<br>${clrLine}` : ''}</div>
+        </div>`;
+    }
+
     out.innerHTML = `
       <div class="card">
         <div class="card-h">
           <h2>Ø${r.nominalMm.toFixed(2)} mm (${r.nominalIn.toFixed(4)} in) · ${esc(r.holeClass)}/${esc(r.shaftClass)}</h2>
           <span class="pill ${r.fitStatus}">${esc(r.fitType.toUpperCase())}</span>
         </div>
+        ${inspectHtml}
         <div class="kpi-grid">
           <div class="metric">
             <div class="m-label">Min Clearance</div>
@@ -180,12 +222,16 @@ Max Clearance = ES − ei = ${r.hole.ES} − (${r.shaft.ei}) = ${r.maxClearanceU
     state.isExample = false; persist(); render();
   });
   $('#isoNom', root).addEventListener('input', e => { state.nominal = e.target.value; state.isExample = false; persist(); render(); });
+  $('#isoMeasH', root).addEventListener('input', e => { state.measH = e.target.value; persist(); render(); });
+  $('#isoMeasS', root).addEventListener('input', e => { state.measS = e.target.value; persist(); render(); });
   $('#isoHole', root).addEventListener('change', e => { state.holeClass = e.target.value; state.isExample = false; persist(); render(); });
   $('#isoShaft', root).addEventListener('change', e => { state.shaftClass = e.target.value; state.isExample = false; persist(); render(); });
   $('#btnIsoExample', root).addEventListener('click', () => {
     const u = getGlobalUnit();
-    state = { nominal: u === 'in' ? (25 / MM_PER_INCH).toFixed(4) : '25', holeClass: 'H7', shaftClass: 'g6', isExample: true };
+    state = { nominal: u === 'in' ? String(Number((25 / MM_PER_INCH).toFixed(6))) : '25', holeClass: 'H7', shaftClass: 'g6', measH: '', measS: '', isExample: true };
     $('#isoNom', root).value = state.nominal;
+    $('#isoMeasH', root).value = '';
+    $('#isoMeasS', root).value = '';
     $('#isoHole', root).value = 'H7';
     $('#isoShaft', root).value = 'g6';
     persist(); render(); toast('Loaded Ø25 mm H7/g6 EXAMPLE');

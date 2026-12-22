@@ -2,7 +2,7 @@
 // Two-source verified ISO 286-1 Table 1 IT grades & ISO 286-2 verified preferred hole/shaft deviations.
 // Zero guessed numbers; supports full mm & inch (÷ 25.4) output.
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.0.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
 
 // 13 standard ISO 286-1 diameter steps (over min, up to and including max, in mm)
 export const SIZE_BANDS = [
@@ -57,7 +57,10 @@ export const PREFERRED_FITS = [
   { id: 'H7/k6',   hole: 'H7',  shaft: 'k6',  label: 'H7/k6 — Transition (keyed gears, bearing inner ring)' },
   { id: 'H7/m6',   hole: 'H7',  shaft: 'm6',  label: 'H7/m6 — Tight Transition (dowel pins, medium location)' },
   { id: 'H7/n6',   hole: 'H7',  shaft: 'n6',  label: 'H7/n6 — Heavy Transition / Light Press (mallet/press)' },
-  { id: 'H7/p6',   hole: 'H7',  shaft: 'p6',  label: 'H7/p6 — Press / Interference Fit (bushings, gears)' },
+  { id: 'H7/p6',   hole: 'H7',  shaft: 'p6',  label: 'H7/p6 — Press / Interference Fit (Hole Basis)' },
+  { id: 'G7/h6',   hole: 'G7',  shaft: 'h6',  label: 'G7/h6 — Sliding Clearance (Shaft Basis)' },
+  { id: 'JS7/h6',  hole: 'JS7', shaft: 'h6',  label: 'JS7/h6 — Transition Locational (Shaft Basis)' },
+  { id: 'H8/h7',   hole: 'H8',  shaft: 'h7',  label: 'H8/h7 — Running / Clearance (Shaft Basis)' },
 ];
 
 export function findSizeBandIndex(nominalMm) {

@@ -1,8 +1,9 @@
-// QA Toolkit v2.0.0 App Shell — Collapsible Sidebar, Search, Global mm/in Switch, Categorized Home, PWA.
-import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.0.0';
-import { $, esc } from './ui.js?v=2.0.0';
-import { initRouter, navigate } from './router.js?v=2.0.0';
-import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.0.0';
+// QA Toolkit v2.1.0 App Shell — Collapsible Sidebar with Technical SVG Icons, Search, Global mm/in Switch, Categorized Home, PWA.
+import { APP_VERSION, CATEGORIES, MODULES } from './registry.js?v=2.1.0';
+import { $, esc } from './ui.js?v=2.1.0';
+import { initRouter, navigate } from './router.js?v=2.1.0';
+import { getGlobalUnit, setGlobalUnit, onUnitChange } from './units.js?v=2.1.0';
+import { ICONS } from './icons.js?v=2.1.0';
 
 function closeDrawer() {
   $('#sidebar')?.classList.remove('open');
@@ -25,7 +26,8 @@ function renderSidebar(activeId, filterText = '') {
         <div class="sb-group-label">Overview</div>
         <div class="sb-list">
           <a href="#/" class="sb-item ${activeId === 'home' ? 'active' : ''}" data-nav="home">
-            <span>Home Dashboard</span>
+            <span class="sb-ico">${ICONS.home}</span>
+            <span class="sb-item-lbl">Home Dashboard</span>
             <span class="sb-item-num">ALL</span>
           </a>
         </div>
@@ -42,7 +44,8 @@ function renderSidebar(activeId, filterText = '') {
         <div class="sb-list">
           ${mods.map(m => `
             <a href="#/${m.id}" class="sb-item ${activeId === m.id ? 'active' : ''}" data-nav="${m.id}">
-              <span>${esc(m.shortName)}</span>
+              <span class="sb-ico">${ICONS[m.id] || ''}</span>
+              <span class="sb-item-lbl">${esc(m.shortName)}</span>
               <span class="sb-item-num">${m.num}</span>
             </a>
           `).join('')}
@@ -66,7 +69,7 @@ function renderHome(root) {
         <div class="hero-actions">
           <a href="#/tools" class="btn primary">Tool Advisor &amp; GD&amp;T</a>
           <a href="#/statistics" class="btn">SPC &amp; Statistics</a>
-          <a href="#/stackup" class="btn">Tolerance Stack-Up</a>
+          <a href="#/torque" class="btn">Bolt Torque</a>
         </div>
       </section>
 
@@ -82,6 +85,7 @@ function renderHome(root) {
               ${mods.map(m => `
                 <a href="#/${m.id}" class="mod-card mod-live" data-module="${m.id}">
                   <div class="mod-top">
+                    <span class="mod-ico-box">${ICONS[m.id] || ''}</span>
                     <span class="mod-num">MODULE ${m.num}</span>
                     <span class="mod-tag">${esc(cat.label.split(' ')[0])}</span>
                   </div>
@@ -126,15 +130,12 @@ function boot() {
     },
   });
 
-  // Sidebar mobile drawer controls
   $('#btnMenu')?.addEventListener('click', openDrawer);
   $('#btnCloseSb')?.addEventListener('click', closeDrawer);
   $('#sbBackdrop')?.addEventListener('click', closeDrawer);
 
-  // Sidebar live search
   searchIn?.addEventListener('input', (e) => renderSidebar(currentId, e.target.value));
 
-  // Global mm / in toggle
   syncGlobalUnitButtons(getGlobalUnit());
   $('#globalUnitSeg')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-gunit]');

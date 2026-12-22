@@ -2,7 +2,7 @@
 // Exact geometry formulas for squeeze %, gland fill % (with corner radius), and ID stretch %.
 // Guidelines from Parker O-Ring Handbook (ORD 5700).
 
-import { MM_PER_INCH } from '../../js/units.js?v=2.0.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
 
 // Two-source verified AS568 standard cross-sections (inches & mm)
 export const AS568_SECTIONS = [
@@ -28,42 +28,38 @@ export function computeSealGroove({
   grooveWidth,
   grooveDia,
   cornerRadius = 0,
+  swellPct = 0,
 }) {
   if (!(oringCs > 0) || !(glandDepth > 0) || !(grooveWidth > 0)) {
     return { error: 'Enter positive O-ring cross-section (W), gland depth (L), and groove width (G).' };
   }
   const rule = SERVICE_RULES[service] || SERVICE_RULES.static_radial;
   const r = Number.isFinite(cornerRadius) && cornerRadius >= 0 ? cornerRadius : 0;
+  const sw = Number.isFinite(swellPct) && swellPct >= 0 ? swellPct : 0;
 
-  // ID Stretch % (optional if both ID and grooveDia provided)
   let stretchPct = null;
   let csEffective = oringCs;
   if (Number.isFinite(oringId) && oringId > 0 && Number.isFinite(grooveDia) && grooveDia > 0) {
     stretchPct = ((grooveDia - oringId) / oringId) * 100;
-    // Volume-preserving Poisson cross-section thinning for positive stretch (approx 1 / sqrt(1 + stretch))
-    if (stretchPct > 0) {
-      csEffective = oringCs / Math.sqrt(1 + stretchPct / 100);
-    }
+    if (stretchPct > 0) csEffective = oringCs / Math.sqrt(1 + stretchPct / 100);
   }
 
-  // Squeeze (Compression) % — nominal and stretch-adjusted
   const squeezeNomPct = ((oringCs - glandDepth) / oringCs) * 100;
   const squeezeEffPct = ((csEffective - glandDepth) / csEffective) * 100;
 
-  // Gland Fill % = O-ring cross-sectional area / Groove cross-sectional area (accounting for 2 bottom corner radii r)
   const oringArea = Math.PI * ((oringCs / 2) ** 2);
-  // Two 90-degree bottom fillets remove 2 * (r^2 - pi*r^2/4) = (2 - pi/2) * r^2
   const filletLoss = (2 - Math.PI / 2) * r * r;
   const grooveArea = Math.max(1e-9, glandDepth * grooveWidth - filletLoss);
   const glandFillPct = (oringArea / grooveArea) * 100;
+  const swollenFillPct = glandFillPct * (1 + sw / 100);
 
   const squeezeStatus = (squeezeNomPct >= rule.squeezeMin && squeezeNomPct <= rule.squeezeMax)
     ? 'pass'
     : (squeezeNomPct >= rule.squeezeMin - 3 && squeezeNomPct <= rule.squeezeMax + 3) ? 'warn' : 'fail';
 
-  const fillStatus = (glandFillPct >= 55 && glandFillPct <= rule.fillMax)
+  const fillStatus = (glandFillPct >= 55 && glandFillPct <= rule.fillMax && swollenFillPct <= 95)
     ? 'pass'
-    : (glandFillPct <= 90 && glandFillPct >= 45) ? 'warn' : 'fail';
+    : (glandFillPct <= 90 && glandFillPct >= 45 && swollenFillPct <= 98) ? 'warn' : 'fail';
 
   const stretchStatus = stretchPct === null
     ? 'none'
@@ -73,10 +69,9 @@ export function computeSealGroove({
     ? 'fail'
     : [squeezeStatus, fillStatus, stretchStatus].includes('warn') ? 'warn' : 'pass';
 
-  // Recommended midpoint gland depth & width for this CS & service
   const targetSqueeze = 0.5 * (rule.squeezeMin + rule.squeezeMax) / 100;
   const recDepth = oringCs * (1 - targetSqueeze);
-  const recWidth = (oringArea / (recDepth * 0.75)); // target ~75% fill
+  const recWidth = (oringArea / (recDepth * 0.75));
 
   return {
     unit,
@@ -87,11 +82,13 @@ export function computeSealGroove({
     glandDepth,
     grooveWidth,
     cornerRadius: r,
+    swellPct: sw,
     oringArea,
     grooveArea,
     squeezeNomPct,
     squeezeEffPct,
     glandFillPct,
+    swollenFillPct,
     stretchPct,
     squeezeStatus,
     fillStatus,

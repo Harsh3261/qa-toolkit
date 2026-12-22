@@ -1,6 +1,6 @@
-// Modular Registry — single source of truth for all QA Toolkit v2.0.0 modules.
+// Modular Registry — single source of truth for all QA Toolkit v2.1.0 modules.
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 
 export const CATEGORIES = [
   { id: 'metrology',   label: 'Metrology & Dimensional' },
@@ -18,7 +18,7 @@ export const MODULES = [
     shortName: 'Tolerance Stack-Up',
     tagline: '1D Worst-Case & RSS (3σ) analysis with asymmetric tolerances, sensitivity ranking, target Pass/Fail, mm/in conversion, CSV & PDF.',
     status: 'live',
-    load: () => import('../modules/stackup/view.js?v=2.0.0'),
+    load: () => import('../modules/stackup/view.js?v=2.1.0'),
   },
   {
     id: 'uncertainty',
@@ -28,7 +28,7 @@ export const MODULES = [
     shortName: 'Uncertainty (GUM)',
     tagline: 'JCGM 100:2008 & ISO 17025 Type A & B budget, Welch–Satterthwaite ν_eff, exact Student-t k, expanded ±U, and TUR guard-banding.',
     status: 'live',
-    load: () => import('../modules/uncertainty/view.js?v=2.0.0'),
+    load: () => import('../modules/uncertainty/view.js?v=2.1.0'),
   },
   {
     id: 'statistics',
@@ -38,7 +38,7 @@ export const MODULES = [
     shortName: 'SPC & Statistics',
     tagline: 'Descriptive & Anderson-Darling normality, Cp/Cpk/Pp/Ppk capability, X̄–R / I–MR / p / c control charts, t-test / ANOVA / Chi², Regression, 2³ DOE, Crossed Gage R&R.',
     status: 'live',
-    load: () => import('../modules/statistics/view.js?v=2.0.0'),
+    load: () => import('../modules/statistics/view.js?v=2.1.0'),
   },
   {
     id: 'isofits',
@@ -48,7 +48,7 @@ export const MODULES = [
     shortName: 'ISO 286 Fits',
     tagline: 'Two-source verified ISO 286-1/2 hole & shaft limits (0–500 mm / in), clearance/interference range, zone diagram, and fit classification.',
     status: 'live',
-    load: () => import('../modules/isofits/view.js?v=2.0.0'),
+    load: () => import('../modules/isofits/view.js?v=2.1.0'),
   },
   {
     id: 'hardness',
@@ -58,7 +58,7 @@ export const MODULES = [
     shortName: 'Hardness (E140)',
     tagline: 'Verified ASTM E140 Table 1 & 2 conversions for non-austenitic steels across HRC, HV, HBW, HRB, HRA, HRN, and approx. tensile MPa / ksi.',
     status: 'live',
-    load: () => import('../modules/hardness/view.js?v=2.0.0'),
+    load: () => import('../modules/hardness/view.js?v=2.1.0'),
   },
   {
     id: 'torque',
@@ -68,7 +68,7 @@ export const MODULES = [
     shortName: 'Bolt Torque',
     tagline: 'ISO 898-1 Metric (4.6–12.9, A2-70) & SAE J429 Inch (Grade 2/5/8) stress area, proof load %, clamp force (kN/lbf), and torque (N·m / ft·lb / in·lb).',
     status: 'live',
-    load: () => import('../modules/torque/view.js?v=2.0.0'),
+    load: () => import('../modules/torque/view.js?v=2.1.0'),
   },
   {
     id: 'sealgroove',
@@ -78,7 +78,7 @@ export const MODULES = [
     shortName: 'O-Ring Groove',
     tagline: 'AS568 & metric gland compression/squeeze %, corner-radius-adjusted fill %, ID stretch %, and Parker ORD 5700 static/dynamic checks (mm & in).',
     status: 'live',
-    load: () => import('../modules/sealgroove/view.js?v=2.0.0'),
+    load: () => import('../modules/sealgroove/view.js?v=2.1.0'),
   },
   {
     id: 'threads',
@@ -88,7 +88,7 @@ export const MODULES = [
     shortName: 'Threads & 3-Wire',
     tagline: 'ISO 68-1 Metric & ASME B1.1 Unified 60° major/pitch/minor diameters, exact 3-wire MOW + inverse pitch dia, best wire size, and tap drill (mm & in).',
     status: 'live',
-    load: () => import('../modules/threads/view.js?v=2.0.0'),
+    load: () => import('../modules/threads/view.js?v=2.1.0'),
   },
   {
     id: 'tools',
@@ -98,7 +98,7 @@ export const MODULES = [
     shortName: 'Tool Guide & GD&T',
     tagline: 'Interactive QA Tool Selector, ASME Y14.5 GD&T True Position & MMC bonus calculator, Sample Size / ANSI Z1.4 & Binomial OC, and metrology converters.',
     status: 'live',
-    load: () => import('../modules/tools/view.js?v=2.0.0'),
+    load: () => import('../modules/tools/view.js?v=2.1.0'),
   },
 ];
 

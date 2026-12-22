@@ -8,9 +8,9 @@ import {
   CONVERTER_GROUPS,
   convertUnitGroup,
   TOOL_ADVISOR_ITEMS,
-} from './math.js?v=2.0.0';
-import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.0.0';
-import { $, esc } from '../../js/ui.js?v=2.0.0';
+} from './math.js?v=2.1.0';
+import { getGlobalUnit, onUnitChange, MM_PER_INCH } from '../../js/units.js?v=2.1.0';
+import { $, esc } from '../../js/ui.js?v=2.1.0';
 
 const KEY = 'qatoolkit.tools.v1';
 

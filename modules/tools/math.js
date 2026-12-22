@@ -1,8 +1,8 @@
 // Module 09: QA Tool Advisor, GD&T True Position (ASME Y14.5), Sample Size / Binomial OC, & Engineering Converters.
 // Pure IEEE-754 float64, zero DOM dependencies.
 
-import { normalInv, logGamma } from '../../js/stats-core.js?v=2.0.0';
-import { MM_PER_INCH } from '../../js/units.js?v=2.0.0';
+import { normalInv, logGamma } from '../../js/stats-core.js?v=2.1.0';
+import { MM_PER_INCH } from '../../js/units.js?v=2.1.0';
 
 // ---------- 1. GD&T TRUE POSITION & MMC/LMC BONUS (ASME Y14.5) ----------
 export function computeTruePosition({

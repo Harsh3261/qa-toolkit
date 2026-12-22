@@ -7,9 +7,9 @@ import {
   computeUncertaintyBudget,
   makeExampleBudget,
   makeBlankBudget,
-} from './math.js?v=2.0.0';
-import { $, esc } from '../../js/ui.js?v=2.0.0';
-import { onUnitChange } from '../../js/units.js?v=2.0.0';
+} from './math.js?v=2.1.0';
+import { $, esc } from '../../js/ui.js?v=2.1.0';
+import { onUnitChange } from '../../js/units.js?v=2.1.0';
 
 const ACTIVE_KEY = 'qatoolkit.uncertainty.active.v1';
 const SAVED_KEY = 'qatoolkit.uncertainty.budgets.v1';

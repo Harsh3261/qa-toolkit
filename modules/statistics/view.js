@@ -15,10 +15,10 @@ import {
   factorialDoe,
   computeGageRR,
   STAT_EXAMPLES,
-} from './math.js?v=2.0.0';
-import { normalPdf } from '../../js/stats-core.js?v=2.0.0';
-import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.0.0';
-import { $, esc } from '../../js/ui.js?v=2.0.0';
+} from './math.js?v=2.1.0';
+import { normalPdf } from '../../js/stats-core.js?v=2.1.0';
+import { getGlobalUnit, onUnitChange } from '../../js/units.js?v=2.1.0';
+import { $, esc } from '../../js/ui.js?v=2.1.0';
 
 const STATE_KEY = 'qatoolkit.stats.state.v1';
 const SAVED_KEY = 'qatoolkit.stats.saved.v1';
@@ -510,6 +510,10 @@ Ppk = min[(USL − x̄)/(3·σ_overall), (x̄ − LSL)/(3·σ_overall)] = ${f(re
           ]),
         ];
 
+        const sigItems = [];
+        res.top.flags.forEach((fl, i) => { if (fl.length) sigItems.push(`${res.top.title} — Point #${i + 1}: ${fl.join(', ')}`); });
+        if (res.bot) res.bot.flags.forEach((fl, i) => { if (fl.length) sigItems.push(`${res.bot.title} — Point #${i + 1}: ${fl.join(', ')}`); });
+
         out.innerHTML = `
           <div class="card">
             <div class="card-h">
@@ -518,6 +522,7 @@ Ppk = min[(USL − x̄)/(3·σ_overall), (x̄ − LSL)/(3·σ_overall)] = ${f(re
             </div>
             <div class="chart-box">${svgControlChart(res.top)}</div>
             ${res.bot ? `<div class="chart-box">${svgControlChart(res.bot)}</div>` : ''}
+            ${sigItems.length ? `<div class="eval-card fail"><div class="eval-title">Out-of-Control Signal Log</div><div class="eval-msg mono">${sigItems.map(esc).join('<br>')}</div></div>` : ''}
           </div>
           <div class="card">
             <div class="card-h"><h2>Control Limits &amp; Formulas (AIAG)</h2></div>

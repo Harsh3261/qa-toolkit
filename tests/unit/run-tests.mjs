@@ -226,15 +226,31 @@ test('Bolt Torque & Preload (ISO 898-1 & SAE J429 size breaks)', () => {
   near(g5Small.areaIn2, 0.1419, 0.0005);
   const g5Big = computeBoltTorque({ system: 'imperial', d: 1.25, pitchOrTpi: 7, gradeId: 'G5', kFactor: 0.20, preloadPct: 75 });
   assert.ok(g5Big.proofMpa < g5Small.proofMpa); // > 1" Grade 5 drops 85 ksi -> 74 ksi
+
+  // Reverse mode exact round-trip + ±15% K-scatter band
+  const rev = computeBoltTorque({ system: 'metric', mode: 'reverse', d: 12, pitchOrTpi: 1.75, gradeId: '8.8', kFactor: 0.20, appliedTorque: m12.torqueNm, torqueUnit: 'nm' });
+  near(rev.preloadPct, 75, 1e-9);
+  near(rev.preloadKn, m12.preloadKn, 1e-9);
+  assert.ok(rev.preloadMinKn < rev.preloadKn && rev.preloadMaxKn > rev.preloadKn);
+
+  // ASTM A193 B7 & ISO 3506 A4-80 verified proof stresses
+  const b7 = computeBoltTorque({ system: 'imperial', d: 0.75, pitchOrTpi: 10, gradeId: 'B7', kFactor: 0.15, preloadPct: 75 });
+  near(b7.proofMpa, 90000 * 0.006894757293, 1e-4);
+  const a4 = computeBoltTorque({ system: 'metric', d: 10, pitchOrTpi: 1.25, gradeId: 'A4-80', kFactor: 0.18, preloadPct: 75 });
+  near(a4.proofMpa, 540, 1e-9);
 });
 
-test('O-Ring Seal Groove exact geometry & mm/in invariance', () => {
-  const gIn = computeSealGroove({ unit: 'in', service: 'static_radial', oringCs: 0.139, glandDepth: 0.111, grooveWidth: 0.187, cornerRadius: 0.015 });
-  const gMm = computeSealGroove({ unit: 'mm', service: 'static_radial', oringCs: 0.139 * MM_PER_INCH, glandDepth: 0.111 * MM_PER_INCH, grooveWidth: 0.187 * MM_PER_INCH, cornerRadius: 0.015 * MM_PER_INCH });
+test('O-Ring Seal Groove exact geometry, swell % & mm/in invariance', () => {
+  const gIn = computeSealGroove({ unit: 'in', service: 'static_radial', oringCs: 0.139, glandDepth: 0.111, grooveWidth: 0.187, cornerRadius: 0.015, swellPct: 10 });
+  const gMm = computeSealGroove({ unit: 'mm', service: 'static_radial', oringCs: 0.139 * MM_PER_INCH, glandDepth: 0.111 * MM_PER_INCH, grooveWidth: 0.187 * MM_PER_INCH, cornerRadius: 0.015 * MM_PER_INCH, swellPct: 10 });
   near(gIn.squeezeNomPct, ((0.139 - 0.111) / 0.139) * 100, 1e-9);
   near(gIn.squeezeNomPct, gMm.squeezeNomPct, 1e-9);
   near(gIn.glandFillPct, gMm.glandFillPct, 1e-9);
+  near(gIn.swollenFillPct, gIn.glandFillPct * 1.10, 1e-9);
   assert.equal(gIn.overallStatus, 'pass');
+  // Excessive swell (>95% swollen fill) triggers fail
+  const gOver = computeSealGroove({ unit: 'in', service: 'static_radial', oringCs: 0.139, glandDepth: 0.111, grooveWidth: 0.187, cornerRadius: 0.015, swellPct: 35 });
+  assert.equal(gOver.fillStatus, 'fail');
 });
 
 test('Threads & 3-Wire exact 60-degree geometry & inverse MOW', () => {
